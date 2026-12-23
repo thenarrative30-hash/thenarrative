@@ -71,11 +71,11 @@
 
     /* Translucent fade-black hero backdrop: dark enough in the center for 100% crisp text, fading softly to transparent at edges so the 3D galaxy & camera shine around it */
     .hero-fade-backdrop {
-      background: linear-gradient(180deg, rgba(4, 5, 14, 0.72) 0%, rgba(5, 6, 18, 0.80) 50%, rgba(4, 5, 14, 0.74) 100%);
-      border: 1px solid rgba(244, 114, 182, 0.28);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78), 0 0 80px rgba(4, 5, 14, 0.85);
+      background: linear-gradient(180deg, rgba(5, 6, 18, 0.36) 0%, rgba(6, 7, 22, 0.48) 50%, rgba(5, 6, 18, 0.38) 100%);
+      border: 1px solid rgba(244, 114, 182, 0.26);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42);
     }
 
     /* Translucent crystal-glass panels so 3D stars, camera & reels shine right through while keeping text legible */
@@ -173,9 +173,9 @@
 
     /* Scroll Reveal Animations */
     .reveal-3d {
-      opacity: 0;
-      transform: translateY(36px) rotateX(8deg) scale(0.97);
-      transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+      opacity: 1;
+      transform: translateY(0) rotateX(0deg) scale(1);
+      transition: opacity 0.5s ease, transform 0.5s ease;
     }
 
     .reveal-3d.visible {
@@ -400,7 +400,7 @@
               </div>
 
               <!-- Soft Radial Fade-Black Aura Behind Hero Centerpiece -->
-              <div class="pointer-events-none absolute inset-x-4 -inset-y-4 rounded-[48px] bg-[radial-gradient(circle_at_center,rgba(3,4,12,0.88)_0%,rgba(3,4,12,0.58)_55%,transparent_82%)] blur-xl"></div>
+              <div class="pointer-events-none absolute inset-x-4 -inset-y-4 rounded-[48px] bg-[radial-gradient(circle_at_center,rgba(3,4,12,0.42)_0%,rgba(3,4,12,0.18)_55%,transparent_80%)] blur-lg"></div>
 
               <!-- Translucent Fade-Black Glass Showcase Panel for Crisp Hero Text Readability -->
               <div class="relative z-10 hero-fade-backdrop rounded-[36px] px-6 sm:px-12 py-8 sm:py-10 max-w-3xl mx-auto flex flex-col items-center">
