@@ -2505,13 +2505,16 @@
           card.className = 'reel-card tilt-card rounded-3xl overflow-hidden text-left group flex flex-col justify-between border border-indigo-500/30 hover:border-pink-400/60 focus:outline-none focus:ring-2 focus:ring-pink-500/60';
           card.setAttribute('data-reel-idx', String(idx));
 
-          const thumbUrl = 'https://drive.google.com/thumbnail?id=' + reel.id + '&sz=w600';
+          const primaryThumb = 'https://lh3.googleusercontent.com/d/' + reel.id + '=w600';
+          const fallbackThumb = 'https://drive.google.com/thumbnail?id=' + reel.id + '&sz=w600';
+          const thumbUrl = primaryThumb;
+          const imgLoadAttr = idx < 6 ? 'eager' : 'lazy';
 
           card.innerHTML =
             '<div class="tilt-glare"></div>' +
             '<div class="tilt-inner flex flex-col h-full">' +
               '<div class="relative w-full overflow-hidden reel-poster-fallback" style="aspect-ratio: 9 / 12;">' +
-                '<img src="' + thumbUrl + '" alt="' + reel.title + '" loading="lazy" class="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-500" data-reel-thumb="1" />' +
+                '<img src="' + thumbUrl + '" alt="' + reel.title + '" loading="' + imgLoadAttr + '" referrerpolicy="no-referrer" class="w-full h-full object-cover opacity-95 group-hover:scale-105 transition-transform duration-500" data-reel-thumb="1" />' +
                 '<div class="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/25 to-obsidian/30"></div>' +
                 '<div class="absolute top-2 left-2 right-2 sm:top-3 sm:left-3 sm:right-3 flex items-center justify-between gap-1.5">' +
                   '<span class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-mono uppercase tracking-wider bg-obsidian/85 text-pink-300 border border-pink-500/35 backdrop-blur-md truncate">#' + String(reel.order).padStart(2, '0') + ' • ' + reel.badge + '</span>' +
@@ -2540,7 +2543,15 @@
 
           const thumbImg = card.querySelector('img[data-reel-thumb]');
           if (thumbImg) {
-            thumbImg.addEventListener('error', () => { thumbImg.style.display = 'none'; });
+            let triedFallback = false;
+            thumbImg.addEventListener('error', () => {
+              if (!triedFallback) {
+                triedFallback = true;
+                thumbImg.src = fallbackThumb;
+              } else {
+                thumbImg.style.display = 'none';
+              }
+            });
           }
           card.addEventListener('click', () => openVideoLightbox(idx));
           grid.appendChild(card);
@@ -2601,9 +2612,18 @@
         if (fallbackBtn) fallbackBtn.href = viewUrl;
 
         if (poster) {
+          let triedLbFallback = false;
           poster.style.display = '';
-          poster.src = 'https://drive.google.com/thumbnail?id=' + reel.id + '&sz=w800';
-          poster.onerror = () => { poster.style.display = 'none'; };
+          poster.referrerPolicy = 'no-referrer';
+          poster.onerror = () => {
+            if (!triedLbFallback) {
+              triedLbFallback = true;
+              poster.src = 'https://drive.google.com/thumbnail?id=' + reel.id + '&sz=w800';
+            } else {
+              poster.style.display = 'none';
+            }
+          };
+          poster.src = 'https://lh3.googleusercontent.com/d/' + reel.id + '=w800';
         }
 
         if (fallback) fallback.classList.remove('hidden');
