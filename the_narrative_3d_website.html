@@ -956,7 +956,7 @@
           </div>
 
           <!-- Video Reel Gallery (15 Curated Drive Videos — Excludes "Dont use" Folder) -->
-          <div id="video-gallery" class="space-y-8 reveal-3d">
+          <div id="video-gallery" class="space-y-8 reveal-3d visible">
             <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
               <div class="space-y-2 max-w-2xl readable-panel p-6 rounded-3xl">
                 <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pink-500/15 border border-pink-500/35 text-pink-300 text-[11px] font-mono uppercase tracking-widest">
@@ -990,7 +990,7 @@
             </div>
 
             <!-- Dynamic 9:16 Vertical Reel Grid -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 perspective-stage" id="reel-gallery-grid"></div>
+            <div class="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-6 perspective-stage" id="reel-gallery-grid"></div>
 
             <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 rounded-2xl bg-obsidian/60 border border-indigo-500/25 text-xs font-mono text-slate-400">
               <span>Showing <strong id="reel-count-label" class="text-pink-300">15</strong> of 15 approved reels (videos inside the <span class="text-rose-300">&ldquo;Dont use&rdquo;</span> folder are excluded).</span>
@@ -2513,12 +2513,12 @@
               '<div class="relative w-full overflow-hidden reel-poster-fallback" style="aspect-ratio: 9 / 12;">' +
                 '<img src="' + thumbUrl + '" alt="' + reel.title + '" loading="lazy" class="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-500" data-reel-thumb="1" />' +
                 '<div class="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/25 to-obsidian/30"></div>' +
-                '<div class="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">' +
-                  '<span class="px-2.5 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider bg-obsidian/80 text-pink-300 border border-pink-500/35 backdrop-blur-md">#' + String(reel.order).padStart(2, '0') + ' • ' + reel.badge + '</span>' +
-                  '<span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-obsidian/75 text-slate-300 border border-indigo-500/30">' + reel.size + '</span>' +
+                '<div class="absolute top-2 left-2 right-2 sm:top-3 sm:left-3 sm:right-3 flex items-center justify-between gap-1.5">' +
+                  '<span class="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-mono uppercase tracking-wider bg-obsidian/85 text-pink-300 border border-pink-500/35 backdrop-blur-md truncate">#' + String(reel.order).padStart(2, '0') + ' • ' + reel.badge + '</span>' +
+                  '<span class="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-mono bg-obsidian/75 text-slate-300 border border-indigo-500/30 shrink-0">' + reel.size + '</span>' +
                 '</div>' +
                 '<div class="absolute inset-0 flex items-center justify-center">' +
-                  '<div class="reel-play-btn w-14 h-14 rounded-full btn-gradient flex items-center justify-center shadow-2xl border border-white/30">' +
+                  '<div class="reel-play-btn w-11 h-11 sm:w-14 sm:h-14 rounded-full btn-gradient flex items-center justify-center shadow-2xl border border-white/30">' +
                     '<svg class="w-6 h-6 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>' +
                   '</div>' +
                 '</div>' +
@@ -2526,12 +2526,12 @@
                   '<span class="text-[10px] font-mono uppercase tracking-widest" style="color:' + reel.accent + '">' + reel.client + '</span>' +
                 '</div>' +
               '</div>' +
-              '<div class="p-4 space-y-1.5 flex-1 flex flex-col justify-between bg-obsidian/55">' +
+              '<div class="p-2.5 sm:p-4 space-y-1 sm:space-y-1.5 flex-1 flex flex-col justify-between bg-obsidian/55">' +
                 '<div>' +
-                  '<h4 class="font-display font-bold text-sm sm:text-base text-white leading-snug line-clamp-2">' + reel.title + '</h4>' +
-                  '<p class="text-xs text-slate-300 mt-1 line-clamp-2 leading-relaxed">' + reel.desc + '</p>' +
+                  '<h4 class="font-display font-bold text-xs sm:text-base text-white leading-snug line-clamp-2">' + reel.title + '</h4>' +
+                  '<p class="hidden sm:block text-xs text-slate-300 mt-1 line-clamp-2 leading-relaxed">' + reel.desc + '</p>' +
                 '</div>' +
-                '<div class="pt-3 mt-2 border-t border-indigo-500/20 flex items-center justify-between text-[11px] font-mono">' +
+                '<div class="pt-2 sm:pt-3 mt-1.5 sm:mt-2 border-t border-indigo-500/20 flex items-center justify-between text-[10px] sm:text-[11px] font-mono">' +
                   '<span class="text-pink-400">Watch Reel</span>' +
                   '<span class="text-indigo-300">9:16 ↗</span>' +
                 '</div>' +
@@ -2824,13 +2824,27 @@
         // IntersectionObserver for 3D Scroll Reveals & Active Section Tracking
         const revealObserver = new IntersectionObserver((entries) => {
           entries.forEach((entry) => {
-            if (entry.isIntersecting) {
+            if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight * 1.1) {
               entry.target.classList.add('visible');
             }
           });
-        }, { threshold: 0.12 });
+        }, { threshold: 0.01, rootMargin: '0px 0px 80px 0px' });
 
-        document.querySelectorAll('.reveal-3d').forEach((el) => revealObserver.observe(el));
+        document.querySelectorAll('.reveal-3d').forEach((el) => {
+          const rect = el.getBoundingClientRect();
+          if (rect.top < window.innerHeight * 1.1) el.classList.add('visible');
+          revealObserver.observe(el);
+        });
+
+        // Fallback safety check on scroll so no tall mobile section can ever remain hidden
+        window.addEventListener('scroll', () => {
+          document.querySelectorAll('.reveal-3d:not(.visible)').forEach((el) => {
+            const rect = el.getBoundingClientRect();
+            if (rect.top < window.innerHeight * 1.05 && rect.bottom > -100) {
+              el.classList.add('visible');
+            }
+          });
+        }, { passive: true });
 
         const sectionObserver = new IntersectionObserver((entries) => {
           if (state.singlePageMode) return;
@@ -2840,7 +2854,7 @@
               if (pageId) setActiveNavPill(pageId);
             }
           });
-        }, { threshold: 0.25 });
+        }, { threshold: 0.02, rootMargin: '-15% 0px -65% 0px' });
 
         document.querySelectorAll('.page-section').forEach((sec) => sectionObserver.observe(sec));
       });
