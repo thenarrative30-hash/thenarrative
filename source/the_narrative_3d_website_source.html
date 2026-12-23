@@ -1,0 +1,2850 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Narrative — Your Brand, Told Better | The Narrative 30 Design Studio</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:ital,wght@0,500;0,600;0,700;0,800;1,600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+            mono: ['Space Grotesk', 'monospace'],
+          },
+          colors: {
+            obsidian: '#06060f',
+            midnight: '#0c0d21',
+            electric: '#3b82f6',
+            indigoGlow: '#6366f1',
+            magentaGlow: '#ec4899',
+            violetGlow: '#8b5cf6',
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg-primary: #05050d;
+      --bg-secondary: #0b0c1e;
+      --bg-card: rgba(11, 13, 30, 0.50);
+      --border-card: rgba(236, 72, 153, 0.32);
+      --text-main: #ffffff;
+      --text-muted: #e2e8f0;
+      --accent-grad: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 50%, #ec4899 100%);
+    }
+
+    body {
+      background-color: var(--bg-primary);
+      color: var(--text-main);
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+    }
+
+    #webgl-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.96;
+    }
+
+    /* Ultra-light subtle edge vignette so the 3D Cinema & Galaxy background is completely visible */
+    #readability-scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 45%, rgba(5, 5, 13, 0.08) 0%, rgba(5, 5, 13, 0.28) 100%);
+    }
+
+    /* Translucent fade-black hero backdrop: dark enough in the center for 100% crisp text, fading softly to transparent at edges so the 3D galaxy & camera shine around it */
+    .hero-fade-backdrop {
+      background: linear-gradient(180deg, rgba(4, 5, 14, 0.72) 0%, rgba(5, 6, 18, 0.80) 50%, rgba(4, 5, 14, 0.74) 100%);
+      border: 1px solid rgba(244, 114, 182, 0.28);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78), 0 0 80px rgba(4, 5, 14, 0.85);
+    }
+
+    /* Translucent crystal-glass panels so 3D stars, camera & reels shine right through while keeping text legible */
+    .readable-panel {
+      background: rgba(8, 10, 24, 0.42);
+      border: 1px solid rgba(236, 72, 153, 0.24);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    h4, p, li, td {
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.65);
+    }
+
+    .content-layer {
+      position: relative;
+      z-index: 10;
+    }
+
+    /* 3D Perspective & Tilt Card Architecture */
+    .perspective-stage {
+      perspective: 1400px;
+    }
+
+    .tilt-card {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transform-style: preserve-3d;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+      will-change: transform;
+      overflow: hidden;
+    }
+
+    .tilt-card:hover {
+      border-color: rgba(236, 72, 153, 0.55);
+      box-shadow: 0 25px 50px -12px rgba(99, 102, 241, 0.25), 0 0 30px -5px rgba(236, 72, 153, 0.18);
+    }
+
+    .tilt-glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(500px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(236, 72, 153, 0.14), rgba(59, 130, 246, 0.06) 40%, transparent 80%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      z-index: 1;
+    }
+
+    .tilt-card:hover .tilt-glare {
+      opacity: 1;
+    }
+
+    .tilt-inner {
+      position: relative;
+      z-index: 2;
+      transform: translateZ(24px);
+    }
+
+    /* Vibrant Purple & Pink Gradient Font Color */
+    .text-gradient,
+    .font-purple-pink,
+    h1,
+    h2,
+    h3 {
+      background: linear-gradient(135deg, #c084fc 0%, #a855f7 38%, #ec4899 74%, #f472b6 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none !important;
+      filter: drop-shadow(0 3px 16px rgba(168, 85, 247, 0.38));
+    }
+
+    html:not(.dark) .text-gradient {
+      background: linear-gradient(135deg, #1d4ed8 0%, #6d28d9 50%, #be185d 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .btn-gradient {
+      background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 50%, #ec4899 100%);
+      background-size: 200% 200%;
+      transition: all 0.35s ease;
+    }
+
+    .btn-gradient:hover {
+      background-position: 100% 50%;
+      transform: translateY(-2px) scale(1.01);
+      box-shadow: 0 14px 32px -6px rgba(236, 72, 153, 0.45);
+    }
+
+    /* Scroll Reveal Animations */
+    .reveal-3d {
+      opacity: 0;
+      transform: translateY(36px) rotateX(8deg) scale(0.97);
+      transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .reveal-3d.visible {
+      opacity: 1;
+      transform: translateY(0) rotateX(0deg) scale(1);
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #06060f;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, #3b82f6, #ec4899);
+      border-radius: 9999px;
+    }
+
+    /* Floating 3D Badge Animation */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(1.5deg); }
+    }
+    .animate-float {
+      animation: floatSlow 5s ease-in-out infinite;
+    }
+
+    /* Page View Mode Visibility */
+    .page-section {
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+    .page-hidden {
+      display: none !important;
+    }
+
+    /* Active Nav Indicator */
+    .nav-pill.active {
+      background: linear-gradient(135deg, rgba(59, 130, 246, 0.22), rgba(236, 72, 153, 0.22));
+      border-color: rgba(236, 72, 153, 0.5);
+      color: #fff;
+    }
+    html:not(.dark) .nav-pill.active {
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.15), rgba(219, 39, 119, 0.15));
+      border-color: rgba(109, 40, 217, 0.45);
+      color: #1e1b4b;
+    }
+
+    /* Video Reel Gallery Poster & Play Pulse */
+    .reel-poster-fallback {
+      background:
+        radial-gradient(circle at 25% 20%, rgba(168, 85, 247, 0.42) 0%, transparent 55%),
+        radial-gradient(circle at 80% 80%, rgba(236, 72, 153, 0.36) 0%, transparent 55%),
+        linear-gradient(160deg, #0b0d24 0%, #170a2e 50%, #090918 100%);
+    }
+    .reel-play-btn {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
+    }
+    .reel-card:hover .reel-play-btn {
+      transform: scale(1.12);
+      box-shadow: 0 0 28px rgba(236, 72, 153, 0.72);
+    }
+    .reel-filter-btn.active {
+      background: linear-gradient(135deg, rgba(168, 85, 247, 0.35), rgba(236, 72, 153, 0.35));
+      border-color: rgba(244, 114, 182, 0.7);
+      color: #fff;
+      box-shadow: 0 0 18px rgba(236, 72, 153, 0.28);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-pink-500 selection:text-white">
+
+  <!-- 3D WebGL Background Canvas -->
+  <canvas id="webgl-canvas" aria-hidden="true"></canvas>
+  <!-- Atmospheric Scrim for Crisp Text Contrast -->
+  <div id="readability-scrim" aria-hidden="true"></div>
+
+  <!-- Ambient Top Glow -->
+  <div class="fixed top-0 left-1/2 -translate-x-1/2 w-[900px] h-[360px] bg-gradient-to-r from-blue-600/15 via-purple-600/15 to-pink-600/15 blur-[130px] pointer-events-none z-0"></div>
+
+  <!-- Main Content Layer -->
+  <div class="content-layer min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-50 border-b border-indigo-500/20 bg-obsidian/75 dark:bg-obsidian/75 backdrop-blur-xl transition-colors duration-300" id="site-header">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-3">
+        
+        <!-- Brand Identity (Official Transparent Brush-Ring Logo) -->
+        <button type="button" id="brand-logo-btn" class="flex items-center gap-3.5 text-left group focus:outline-none">
+          <div class="w-14 h-14 relative flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform duration-300">
+            <svg viewBox="0 0 240 240" class="w-full h-full overflow-visible drop-shadow-[0_0_12px_rgba(244,114,182,0.55)]" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="The Narrative 30 Design Studio Logo">
+              <!-- Outer & Inner Brush-Stroke Pink Circles (Transparent Background) -->
+              <circle cx="120" cy="120" r="98" stroke="#f472b6" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="520 45" transform="rotate(-25 120 120)" />
+              <circle cx="120" cy="120" r="93" stroke="#ec4899" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="390 90" opacity="0.85" transform="rotate(40 120 120)" />
+              <circle cx="120" cy="120" r="102" stroke="#f472b6" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="220 180" opacity="0.7" transform="rotate(145 120 120)" />
+              <!-- Handwritten Script "The" -->
+              <text x="118" y="84" text-anchor="middle" fill="#f472b6" style="font-family: 'Caveat', cursive; font-size: 52px; font-weight: 700;">The</text>
+              <!-- Handwritten Script "Narrative 30" -->
+              <text x="120" y="138" text-anchor="middle" fill="#f472b6" style="font-family: 'Caveat', cursive; font-size: 48px; font-weight: 700;">Narrative 30</text>
+              <!-- Serif Spaced "DESIGN STUDIO" -->
+              <text x="122" y="172" text-anchor="middle" fill="#f472b6" style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0.34em;">DESIGN</text>
+              <text x="122" y="191" text-anchor="middle" fill="#f472b6" style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0.34em;">STUDIO</text>
+            </svg>
+          </div>
+          <div>
+            <span class="font-display font-extrabold text-lg sm:text-xl tracking-tight text-white block leading-none">The Narrative</span>
+            <span class="text-[11px] font-mono uppercase tracking-widest text-pink-400 block mt-1">The Narrative 30 Design Studio</span>
+          </div>
+        </button>
+
+        <!-- Primary Navigation Links (6 Pages from Brief) -->
+        <nav class="hidden lg:flex items-center gap-1.5 p-1.5 rounded-2xl border border-indigo-500/20 bg-midnight/60 dark:bg-midnight/60 backdrop-blur-md" aria-label="Main Navigation">
+          <button type="button" data-nav="home" class="nav-pill active px-4 py-2 rounded-xl text-sm font-medium border border-transparent transition-all hover:text-pink-400">
+            Home
+          </button>
+          <button type="button" data-nav="about" class="nav-pill px-4 py-2 rounded-xl text-sm font-medium border border-transparent transition-all hover:text-pink-400">
+            About
+          </button>
+          <button type="button" data-nav="services" class="nav-pill px-4 py-2 rounded-xl text-sm font-medium border border-transparent transition-all hover:text-pink-400">
+            Services
+          </button>
+          <button type="button" data-nav="work" class="nav-pill px-4 py-2 rounded-xl text-sm font-medium border border-transparent transition-all hover:text-pink-400">
+            Work
+          </button>
+          <button type="button" data-nav="clients" class="nav-pill px-4 py-2 rounded-xl text-sm font-medium border border-transparent transition-all hover:text-pink-400 flex items-center gap-1.5">
+            <span>Clients</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-mono rounded-full bg-pink-500/20 text-pink-400 border border-pink-500/30">5</span>
+          </button>
+          <button type="button" data-nav="contact" class="nav-pill px-4 py-2 rounded-xl text-sm font-medium border border-transparent transition-all hover:text-pink-400">
+            Contact
+          </button>
+        </nav>
+
+        <!-- Utility Controls: 3D Mode, View Mode (Scroll vs Multi-Page), Theme Switcher, CTA -->
+        <div class="flex items-center gap-2">
+          <!-- Layout Mode Switcher: All-in-One Scroll vs Dedicated Page Mode -->
+          <button type="button" id="layout-mode-btn" title="Switch between Continuous 3D Scroll and Dedicated Single-Page View" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-mono border border-indigo-500/30 bg-indigo-500/10 hover:bg-indigo-500/20 transition-all">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" id="layout-mode-dot"></span>
+            <span id="layout-mode-label">Mode: 3D Scroll</span>
+          </button>
+
+          <!-- 3D Studio Scene Mode Button -->
+          <button type="button" id="scene-shape-btn" title="Cycle 3D Studio & Social Galaxy Focus" class="px-3 py-2 rounded-xl text-xs font-mono border border-pink-500/30 bg-pink-500/10 hover:bg-pink-500/20 text-pink-300 transition-all flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+            <span id="scene-shape-label" class="hidden md:inline">3D: Cinema &amp; Reels Galaxy</span>
+          </button>
+
+
+
+          <!-- Mobile Hamburger -->
+          <button type="button" id="mobile-menu-btn" class="lg:hidden p-2.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10" aria-label="Open Menu">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Navigation Drawer -->
+      <div id="mobile-menu" class="hidden lg:hidden border-t border-indigo-500/20 bg-obsidian/95 px-4 pt-3 pb-5 space-y-2">
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" data-nav="home" class="nav-pill active px-3 py-2.5 rounded-xl text-xs font-semibold text-center border border-indigo-500/20">1. Home</button>
+          <button type="button" data-nav="about" class="nav-pill px-3 py-2.5 rounded-xl text-xs font-semibold text-center border border-indigo-500/20">2. About</button>
+          <button type="button" data-nav="services" class="nav-pill px-3 py-2.5 rounded-xl text-xs font-semibold text-center border border-indigo-500/20">3. Services</button>
+          <button type="button" data-nav="work" class="nav-pill px-3 py-2.5 rounded-xl text-xs font-semibold text-center border border-indigo-500/20">4. Work</button>
+          <button type="button" data-nav="clients" class="nav-pill px-3 py-2.5 rounded-xl text-xs font-semibold text-center border border-indigo-500/20">5. Clients (5)</button>
+          <button type="button" data-nav="contact" class="nav-pill px-3 py-2.5 rounded-xl text-xs font-semibold text-center border border-indigo-500/20">6. Contact</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- WEBSITE PAGE 1: HOME PAGE                  -->
+    <!-- ========================================== -->
+    <main class="flex-1">
+      <section id="page-home" data-page="home" class="page-section relative pt-10 pb-24 md:py-24 overflow-hidden">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          
+          <!-- HERO SECTION: OPEN-STAGE 3D CINEMA & STORYTELLING STUDIO -->
+          <div class="relative min-h-[82vh] flex flex-col items-center justify-between py-6 sm:py-10 reveal-3d visible">
+            
+            <!-- Top Studio Viewfinder HUD Bar (Leaves center open so the 3D Camera & Galaxy shine) -->
+            <div class="w-full flex flex-wrap items-center justify-between gap-4 px-5 py-3 rounded-2xl border border-pink-500/30 bg-obsidian/75 backdrop-blur-md shadow-lg">
+              <div class="flex items-center gap-3">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 text-xs font-mono font-bold">
+                  <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                  REC • 4K STUDIO
+                </span>
+                <span class="text-xs sm:text-sm font-mono uppercase tracking-widest text-pink-300 font-semibold">
+                  Studio Show • The Narrative 30 Design Studio
+                </span>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="text-xs font-mono text-indigo-300 hidden sm:inline">3D Galaxy Speed:</span>
+                <input type="range" id="spin-speed-slider" min="0.2" max="3.0" step="0.2" value="1.0" class="w-24 sm:w-28 accent-pink-500 cursor-pointer h-1.5 bg-indigo-950 rounded-lg" aria-label="3D Spin Speed" />
+                <span id="fov-readout" class="text-xs font-mono text-pink-400">1.0x</span>
+              </div>
+            </div>
+
+            <!-- Center Stage: Open 3D Viewport with Brand Logo, Bold Editorial Title & Floating Story Badges -->
+            <div class="relative w-full max-w-5xl mx-auto my-auto py-8 sm:py-12 text-center flex flex-col items-center">
+              
+              <!-- Floating Left & Right Glass Story Pills (Desktop) -->
+              <div class="hidden xl:flex flex-col gap-3 absolute left-0 top-1/2 -translate-y-1/2 text-left">
+                <div class="px-4 py-3 rounded-2xl bg-obsidian/75 border border-blue-500/35 shadow-xl backdrop-blur-md animate-float">
+                  <div class="text-[10px] font-mono uppercase tracking-widest text-blue-400">Pillar 01 • Creation</div>
+                  <div class="font-display font-bold text-sm text-white">Scroll-Stopping Reels</div>
+                </div>
+                <div class="px-4 py-3 rounded-2xl bg-obsidian/75 border border-purple-500/35 shadow-xl backdrop-blur-md">
+                  <div class="text-[10px] font-mono uppercase tracking-widest text-purple-400">Pillar 02 • Management</div>
+                  <div class="font-display font-bold text-sm text-white">End-to-End Social Presence</div>
+                </div>
+              </div>
+
+              <div class="hidden xl:flex flex-col gap-3 absolute right-0 top-1/2 -translate-y-1/2 text-right">
+                <div class="px-4 py-3 rounded-2xl bg-obsidian/75 border border-pink-500/35 shadow-xl backdrop-blur-md animate-float">
+                  <div class="text-[10px] font-mono uppercase tracking-widest text-pink-400">Pillar 03 • Strategy</div>
+                  <div class="font-display font-bold text-sm text-white">Positioning That Converts</div>
+                </div>
+                <div class="px-4 py-3 rounded-2xl bg-obsidian/75 border border-emerald-500/35 shadow-xl backdrop-blur-md">
+                  <div class="text-[10px] font-mono uppercase tracking-widest text-emerald-400">7-Stage MoU Roadmap</div>
+                  <div class="font-display font-bold text-sm text-white">Transparent Growth</div>
+                </div>
+              </div>
+
+              <!-- Soft Radial Fade-Black Aura Behind Hero Centerpiece -->
+              <div class="pointer-events-none absolute inset-x-4 -inset-y-4 rounded-[48px] bg-[radial-gradient(circle_at_center,rgba(3,4,12,0.88)_0%,rgba(3,4,12,0.58)_55%,transparent_82%)] blur-xl"></div>
+
+              <!-- Translucent Fade-Black Glass Showcase Panel for Crisp Hero Text Readability -->
+              <div class="relative z-10 hero-fade-backdrop rounded-[36px] px-6 sm:px-12 py-8 sm:py-10 max-w-3xl mx-auto flex flex-col items-center">
+                <!-- Transparent Pink Brush-Ring Brand Logo Emblem -->
+                <div class="w-28 h-28 sm:w-32 sm:h-32 mb-4 relative group">
+                  <div class="absolute inset-0 rounded-full bg-pink-500/15 blur-2xl group-hover:bg-pink-500/30 transition-all"></div>
+                  <svg viewBox="0 0 240 240" class="w-full h-full relative overflow-visible drop-shadow-[0_0_22px_rgba(244,114,182,0.75)]" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The Narrative 30 Design Studio">
+                    <circle cx="120" cy="120" r="98" stroke="#f472b6" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="520 45" transform="rotate(-25 120 120)" />
+                    <circle cx="120" cy="120" r="93" stroke="#ec4899" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="390 90" opacity="0.88" transform="rotate(40 120 120)" />
+                    <circle cx="120" cy="120" r="102" stroke="#f472b6" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="220 180" opacity="0.75" transform="rotate(145 120 120)" />
+                    <text x="118" y="84" text-anchor="middle" fill="#f472b6" style="font-family: 'Caveat', cursive; font-size: 52px; font-weight: 700;">The</text>
+                    <text x="120" y="138" text-anchor="middle" fill="#f472b6" style="font-family: 'Caveat', cursive; font-size: 48px; font-weight: 700;">Narrative 30</text>
+                    <text x="122" y="172" text-anchor="middle" fill="#f472b6" style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0.34em;">DESIGN</text>
+                    <text x="122" y="191" text-anchor="middle" fill="#f472b6" style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0.34em;">STUDIO</text>
+                  </svg>
+                </div>
+
+                <!-- Main Headline (H1) & Tagline in Luminous Purple & Pink Gradient -->
+                <h1 class="font-display font-extrabold text-5xl sm:text-7xl lg:text-8xl tracking-tight leading-[1.05] text-gradient">
+                  The Narrative
+                </h1>
+                <p class="font-display text-2xl sm:text-4xl font-semibold italic text-gradient mt-2">
+                  “Your Brand, Told Better”
+                </p>
+
+                <!-- Subcopy -->
+                <p class="mt-4 text-sm sm:text-lg text-slate-100 max-w-2xl leading-relaxed">
+                  Boutique social media &amp; content production studio turning everyday products and expertise into memorable, story-driven digital presences (<a href="https://www.instagram.com/the.narrative30/" target="_blank" rel="noopener noreferrer" class="text-pink-400 underline decoration-pink-500/50 hover:text-pink-300 font-semibold">@the.narrative30</a>).
+                </p>
+
+                <!-- Primary & Secondary CTA Buttons from Brief -->
+                <div class="flex flex-wrap items-center justify-center gap-4 mt-7">
+                  <button type="button" data-goto="contact" class="btn-gradient text-white font-display font-bold px-8 py-4 rounded-2xl shadow-2xl flex items-center gap-3 text-base">
+                    <span>Write Your Next Chapter</span>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+                  </button>
+                  <button type="button" data-goto="clients" class="px-8 py-4 rounded-2xl font-display font-semibold text-base border border-pink-500/40 bg-obsidian/75 hover:bg-indigo-950/80 backdrop-blur-md transition-all flex items-center gap-2.5 text-white">
+                    <span>View Our Clients</span>
+                    <span class="px-2.5 py-0.5 text-xs font-mono rounded-full bg-pink-500/25 text-pink-300 border border-pink-500/30">5 Portfolios</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bottom Dock: Interactive 3-Pillar & Studio Telemetry Strip -->
+            <div class="w-full max-w-4xl mx-auto grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
+              <button type="button" data-goto="services" class="p-3.5 rounded-2xl bg-obsidian/72 border border-indigo-500/30 shadow-lg backdrop-blur-md hover:border-pink-500/50 transition-all text-center">
+                <div class="font-display font-extrabold text-xl sm:text-2xl text-gradient">7-Stage</div>
+                <div class="text-[11px] font-mono text-slate-300 mt-0.5">Transparent MoU Roadmap</div>
+              </button>
+              <button type="button" data-goto="clients" class="p-3.5 rounded-2xl bg-obsidian/72 border border-indigo-500/30 shadow-lg backdrop-blur-md hover:border-pink-500/50 transition-all text-center">
+                <div class="font-display font-extrabold text-xl sm:text-2xl text-gradient">5 Brands</div>
+                <div class="text-[11px] font-mono text-slate-300 mt-0.5">Featured Client Roster</div>
+              </button>
+              <button type="button" data-goto="about" class="p-3.5 rounded-2xl bg-obsidian/72 border border-indigo-500/30 shadow-lg backdrop-blur-md hover:border-pink-500/50 transition-all text-center">
+                <div class="font-display font-extrabold text-xl sm:text-2xl text-gradient">3 Founders</div>
+                <div class="text-[11px] font-mono text-slate-300 mt-0.5">Nia • Dhrumil • Prisha</div>
+              </button>
+              <button type="button" data-goto="work" class="p-3.5 rounded-2xl bg-obsidian/72 border border-indigo-500/30 shadow-lg backdrop-blur-md hover:border-pink-500/50 transition-all text-center">
+                <div class="font-display font-extrabold text-xl sm:text-2xl text-gradient">15 Videos</div>
+                <div class="text-[11px] font-mono text-slate-300 mt-0.5">Video Gallery ↗</div>
+              </button>
+            </div>
+
+          </div>
+
+          <!-- SECTION 2: THE PROBLEM -->
+          <div class="mt-28 sm:mt-36 space-y-10 reveal-3d">
+            <div class="max-w-3xl space-y-3 readable-panel p-6 sm:p-8 rounded-3xl">
+              <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-mono uppercase tracking-widest">
+                <span>SECTION 2 • THE PROBLEM</span>
+              </div>
+              <h2 class="font-display font-extrabold text-3xl sm:text-5xl tracking-tight leading-tight">
+                EVERY BRAND HAS A PRODUCT. <span class="text-gradient">MOST LACK A VOICE.</span>
+              </h2>
+              <p class="text-slate-400 text-sm sm:text-base">
+                Why great businesses struggle to break through the digital noise without a structured narrative studio.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 perspective-stage">
+              <!-- Problem 1 -->
+              <div class="tilt-card rounded-3xl p-7 sm:p-8">
+                <div class="tilt-glare"></div>
+                <div class="tilt-inner flex items-start gap-5">
+                  <div class="w-12 h-12 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center shrink-0 font-mono font-bold text-lg text-rose-400">
+                    01
+                  </div>
+                  <div class="space-y-2">
+                    <h3 class="font-display font-bold text-xl">1. Inconsistent posting schedules</h3>
+                    <p class="text-slate-300 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+                      Posting irregularly confuses the algorithm and your audience, reducing reach and trust.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Problem 2 -->
+              <div class="tilt-card rounded-3xl p-7 sm:p-8">
+                <div class="tilt-glare"></div>
+                <div class="tilt-inner flex items-start gap-5">
+                  <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center shrink-0 font-mono font-bold text-lg text-amber-400">
+                    02
+                  </div>
+                  <div class="space-y-2">
+                    <h3 class="font-display font-bold text-xl">2. Content that doesn’t convert</h3>
+                    <p class="text-slate-300 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+                      Your content may get views but fails to turn viewers into leads, followers, or customers.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Problem 3 -->
+              <div class="tilt-card rounded-3xl p-7 sm:p-8">
+                <div class="tilt-glare"></div>
+                <div class="tilt-inner flex items-start gap-5">
+                  <div class="w-12 h-12 rounded-2xl bg-indigo-500/15 border border-indigo-500/30 flex items-center justify-center shrink-0 font-mono font-bold text-lg text-indigo-400">
+                    03
+                  </div>
+                  <div class="space-y-2">
+                    <h3 class="font-display font-bold text-xl">3. Lack of networking and community growth</h3>
+                    <p class="text-slate-300 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+                      Not actively engaging with people limits visibility, collaborations, and loyal audience building.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Problem 4 -->
+              <div class="tilt-card rounded-3xl p-7 sm:p-8">
+                <div class="tilt-glare"></div>
+                <div class="tilt-inner flex items-start gap-5">
+                  <div class="w-12 h-12 rounded-2xl bg-pink-500/15 border border-pink-500/30 flex items-center justify-center shrink-0 font-mono font-bold text-lg text-pink-400">
+                    04
+                  </div>
+                  <div class="space-y-2">
+                    <h3 class="font-display font-bold text-xl">4. Not knowing where or how to sell</h3>
+                    <p class="text-slate-300 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+                      Market leaders’ practices help us identify opportunities for differentiation.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- SECTION 3: THE SOLUTION -->
+          <div class="mt-28 sm:mt-36 space-y-10 reveal-3d">
+            <div class="max-w-3xl space-y-3 readable-panel p-6 sm:p-8 rounded-3xl">
+              <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono uppercase tracking-widest">
+                <span>SECTION 3 • THE SOLUTION</span>
+              </div>
+              <h2 class="font-display font-extrabold text-3xl sm:text-5xl tracking-tight leading-tight">
+                We don’t just post content. <span class="text-gradient">We build brands people remember.</span>
+              </h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 perspective-stage">
+              <!-- Solution Pillar 1: Creation -->
+              <div class="tilt-card rounded-3xl p-8 border-t-4 border-t-blue-500">
+                <div class="tilt-glare"></div>
+                <div class="tilt-inner space-y-4">
+                  <div class="w-12 h-12 rounded-2xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                  </div>
+                  <span class="text-xs font-mono uppercase tracking-widest text-blue-400">Pillar 01</span>
+                  <h3 class="font-display font-extrabold text-2xl">Creation</h3>
+                  <p class="text-slate-300 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+                    Custom, story-driven content designed to stop the scroll and spark action.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Solution Pillar 2: Management -->
+              <div class="tilt-card rounded-3xl p-8 border-t-4 border-t-purple-500">
+                <div class="tilt-glare"></div>
+                <div class="tilt-inner space-y-4">
+                  <div class="w-12 h-12 rounded-2xl bg-purple-500/15 border border-purple-500/30 flex items-center justify-center text-purple-400">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                  </div>
+                  <span class="text-xs font-mono uppercase tracking-widest text-purple-400">Pillar 02</span>
+                  <h3 class="font-display font-extrabold text-2xl">Management</h3>
+                  <p class="text-slate-300 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+                    End-to-end handling of your social presence, so you stay focused on the business.
+                  </p>
+                </div>
+              </div>
+
+              <!-- Solution Pillar 3: Strategy -->
+              <div class="tilt-card rounded-3xl p-8 border-t-4 border-t-pink-500">
+                <div class="tilt-glare"></div>
+                <div class="tilt-inner space-y-4">
+                  <div class="w-12 h-12 rounded-2xl bg-pink-500/15 border border-pink-500/30 flex items-center justify-center text-pink-400">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                  </div>
+                  <span class="text-xs font-mono uppercase tracking-widest text-pink-400">Pillar 03</span>
+                  <h3 class="font-display font-extrabold text-2xl">Strategy</h3>
+                  <p class="text-slate-300 dark:text-slate-300 text-sm sm:text-base leading-relaxed">
+                    Clear market positioning, audience targeting, and sales-focused content planning.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- WEBSITE PAGE 2: ABOUT US & FOUNDERS        -->
+      <!-- ========================================== -->
+      <section id="page-about" data-page="about" class="page-section py-24 border-t border-indigo-500/20 relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+          
+          <!-- Our Brand Story -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center reveal-3d">
+            <div class="lg:col-span-7 space-y-4 readable-panel p-7 sm:p-9 rounded-3xl">
+              <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-300 text-xs font-mono uppercase tracking-widest">
+                <span>WEBSITE PAGE 2 • ABOUT US & FOUNDERS</span>
+              </div>
+              <h2 class="font-display font-extrabold text-3xl sm:text-5xl tracking-tight">
+                Our Brand <span class="text-gradient">Story</span>
+              </h2>
+              <p class="text-base sm:text-xl text-slate-200 dark:text-slate-200 leading-relaxed font-normal">
+                The Narrative is a boutique social media and content production agency launched straight out of college. Built around the creative studio <a href="https://www.instagram.com/the.narrative30/" target="_blank" rel="noopener noreferrer" class="text-pink-400 font-semibold hover:underline">@the.narrative30</a>, we help brands and personal creators turn everyday products and expertise into memorable, story-driven digital presences.
+              </p>
+            </div>
+            <div class="lg:col-span-5 perspective-stage">
+              <div class="tilt-card rounded-3xl p-7 border border-pink-500/30">
+                <div class="tilt-glare"></div>
+                <div class="tilt-inner space-y-3">
+                  <div class="text-xs font-mono uppercase tracking-widest text-pink-400">The Studio Triumvirate</div>
+                  <div class="font-display font-bold text-2xl">Architecture + Visual Direction + On-Camera Narration</div>
+                  <p class="text-sm text-slate-300 leading-relaxed">
+                    Every project is led directly by our three co-founders — combining script architecture, cinema-grade lighting & editing, and magnetic on-camera storytelling.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Meet The Team (Founders) -->
+          <div class="space-y-8 reveal-3d">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div>
+                <span class="text-xs font-mono uppercase tracking-widest text-indigo-400">Leadership Collective</span>
+                <h3 class="font-display font-extrabold text-2xl sm:text-4xl mt-1">Meet The Team (Founders)</h3>
+              </div>
+              <p class="text-xs font-mono text-slate-400">Click any founder’s line to copy phone or connect via WhatsApp</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 perspective-stage">
+              
+              <!-- Founder 1: Nia Shah -->
+              <div class="tilt-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between">
+                <div class="tilt-glare"></div>
+                <div class="tilt-inner space-y-5">
+                  <div class="relative rounded-2xl overflow-hidden aspect-[4/4.3] border border-indigo-500/30 bg-midnight">
+                    <img src="user_uploaded_files/ttl=63d/user_uploaded/extracted/nia_shah.jpg" alt="Nia Shah — The Content Architect" class="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-500" />
+                    <div class="absolute top-3 right-3 px-3 py-1 rounded-full text-[11px] font-mono bg-obsidian/80 text-indigo-300 border border-indigo-500/30 backdrop-blur-md">
+                      Co-Founder
+                    </div>
+                  </div>
+                  <div class="space-y-2">
+                    <h4 class="font-display font-extrabold text-2xl">Nia Shah</h4>
+                    <p class="text-sm font-semibold text-indigo-400 font-mono">The Content Architect</p>
+                    <p class="text-sm text-slate-300 dark:text-slate-300 leading-relaxed">
+                      Leads trend research, narrative structuring, scriptwriting, and creative reel ideation.
+                    </p>
+                  </div>
+                </div>
+                <div class="tilt-inner pt-5 mt-5 border-t border-indigo-500/20 flex items-center justify-between gap-2">
+                  <a href="tel:9987781484" class="text-xs font-mono text-slate-300 hover:text-pink-400 transition-colors">
+                    Tel: 9987781484
+                  </a>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-copy="9987781484" data-label="Nia Shah's Phone" class="copy-btn px-2.5 py-1.5 rounded-lg text-[11px] font-mono bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 transition-all">
+                      Copy
+                    </button>
+                    <a href="https://wa.me/919987781484" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 transition-all">
+                      WhatsApp
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Founder 2: Dhrumil Darji -->
+              <div class="tilt-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between">
+                <div class="tilt-glare"></div>
+                <div class="tilt-inner space-y-5">
+                  <div class="relative rounded-2xl overflow-hidden aspect-[4/4.3] border border-indigo-500/30 bg-midnight">
+                    <img src="user_uploaded_files/ttl=63d/user_uploaded/extracted/dhrumil_darji.jpg" alt="Dhrumil Darji — Visual Director" class="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-500" />
+                    <div class="absolute top-3 right-3 px-3 py-1 rounded-full text-[11px] font-mono bg-obsidian/80 text-purple-300 border border-purple-500/30 backdrop-blur-md">
+                      Co-Founder
+                    </div>
+                  </div>
+                  <div class="space-y-2">
+                    <h4 class="font-display font-extrabold text-2xl">Dhrumil Darji</h4>
+                    <p class="text-sm font-semibold text-purple-400 font-mono">Visual Director</p>
+                    <p class="text-sm text-slate-300 dark:text-slate-300 leading-relaxed">
+                      Manages cinematography, camera operation, on-location shoot lighting, and post-production editing.
+                    </p>
+                  </div>
+                </div>
+                <div class="tilt-inner pt-5 mt-5 border-t border-indigo-500/20 flex items-center justify-between gap-2">
+                  <a href="tel:8779039133" class="text-xs font-mono text-slate-300 hover:text-pink-400 transition-colors">
+                    Tel: 8779039133
+                  </a>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-copy="8779039133" data-label="Dhrumil Darji's Phone" class="copy-btn px-2.5 py-1.5 rounded-lg text-[11px] font-mono bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 transition-all">
+                      Copy
+                    </button>
+                    <a href="https://wa.me/918779039133" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 transition-all">
+                      WhatsApp
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Founder 3: Prisha Savla -->
+              <div class="tilt-card rounded-3xl p-6 sm:p-7 flex flex-col justify-between">
+                <div class="tilt-glare"></div>
+                <div class="tilt-inner space-y-5">
+                  <div class="relative rounded-2xl overflow-hidden aspect-[4/4.3] border border-pink-500/40 bg-midnight">
+                    <img src="user_uploaded_files/ttl=63d/user_uploaded/extracted/prisha_savla.jpg" alt="Prisha Savla — The Lead Narrator & Client Liaison" class="w-full h-full object-cover object-top hover:scale-105 transition-transform duration-500" />
+                    <div class="absolute top-3 right-3 px-3 py-1 rounded-full text-[11px] font-mono bg-obsidian/80 text-pink-300 border border-pink-500/30 backdrop-blur-md">
+                      Co-Founder
+                    </div>
+                  </div>
+                  <div class="space-y-2">
+                    <h4 class="font-display font-extrabold text-2xl">Prisha Savla</h4>
+                    <p class="text-sm font-semibold text-pink-400 font-mono">The Lead Narrator & Client Liaison</p>
+                    <p class="text-sm text-slate-300 dark:text-slate-300 leading-relaxed">
+                      Face of the agency, lead narrator, on-camera talent, and primary client liaison.
+                    </p>
+                  </div>
+                </div>
+                <div class="tilt-inner pt-5 mt-5 border-t border-indigo-500/20 flex items-center justify-between gap-2">
+                  <a href="tel:9594306576" class="text-xs font-mono text-slate-300 hover:text-pink-400 transition-colors">
+                    Tel: 9594306576
+                  </a>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-copy="9594306576" data-label="Prisha Savla's Phone" class="copy-btn px-2.5 py-1.5 rounded-lg text-[11px] font-mono bg-indigo-500/15 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/30 transition-all">
+                      Copy
+                    </button>
+                    <a href="https://wa.me/919594306576" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 transition-all">
+                      WhatsApp
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- WEBSITE PAGE 3: SERVICES & 7-STAGE ROADMAP -->
+      <!-- ========================================== -->
+      <section id="page-services" data-page="services" class="page-section py-24 border-t border-indigo-500/20 relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
+          
+          <div class="max-w-3xl space-y-4 reveal-3d readable-panel p-6 sm:p-8 rounded-3xl">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-purple-500/10 border border-purple-500/30 text-purple-300 text-xs font-mono uppercase tracking-widest">
+              <span>WEBSITE PAGE 3 • SERVICES & ROADMAP</span>
+            </div>
+            <h2 class="font-display font-extrabold text-3xl sm:text-5xl tracking-tight">
+              Services & <span class="text-gradient">7-Stage Client Roadmap</span>
+            </h2>
+            <p class="text-base sm:text-lg text-slate-300 dark:text-slate-300 leading-relaxed">
+              From signing the MoU to measurable growth, our 7-stage process keeps every shoot, script, and launch transparent.
+            </p>
+          </div>
+
+          <!-- Interactive 3D Stage Spotlight Simulator -->
+          <div class="tilt-card rounded-3xl p-6 sm:p-8 border border-indigo-500/35 reveal-3d">
+            <div class="tilt-glare"></div>
+            <div class="tilt-inner space-y-6">
+              <div class="flex flex-wrap items-center justify-between gap-4 border-b border-indigo-500/20 pb-4">
+                <div>
+                  <span class="text-xs font-mono uppercase tracking-widest text-pink-400">Interactive Workflow Explorer</span>
+                  <h3 class="font-display font-bold text-xl">Select a Stage to Inspect Studio Execution</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="prev-stage-btn" class="px-3 py-1.5 rounded-xl border border-indigo-500/30 text-xs font-mono hover:bg-indigo-500/20 transition-all">← Prev</button>
+                  <span id="stage-progress-label" class="text-xs font-mono px-3 py-1.5 rounded-xl bg-pink-500/20 text-pink-300 border border-pink-500/30">Stage 1 of 7</span>
+                  <button type="button" id="next-stage-btn" class="px-3 py-1.5 rounded-xl border border-indigo-500/30 text-xs font-mono hover:bg-indigo-500/20 transition-all">Next →</button>
+                </div>
+              </div>
+
+              <!-- 7-Stage Pill Selector Bar -->
+              <div class="grid grid-cols-7 gap-2" id="stage-selector-bar">
+                <!-- Populated & synced via JS -->
+              </div>
+
+              <!-- Active Stage Highlight Display -->
+              <div id="active-stage-banner" class="p-6 rounded-2xl bg-gradient-to-r from-indigo-950/70 via-purple-950/60 to-pink-950/60 border border-pink-500/30 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                <div class="space-y-2">
+                  <div class="inline-flex items-center gap-2 text-xs font-mono text-pink-400 uppercase tracking-widest">
+                    <span id="spotlight-num">STAGE 01</span>
+                    <span>•</span>
+                    <span id="spotlight-owner">Lead: Prisha Savla & Nia Shah</span>
+                  </div>
+                  <h4 id="spotlight-title" class="font-display font-extrabold text-2xl sm:text-3xl text-white">Stage 1 — Make it official</h4>
+                  <p id="spotlight-desc" class="text-slate-200 text-sm sm:text-base max-w-2xl leading-relaxed">
+                    We sign a clear MoU to align goals, timelines, and expectations. This ensures transparency and a smooth working relationship from day one.
+                  </p>
+                </div>
+                <div class="shrink-0">
+                  <button type="button" data-goto="contact" class="btn-gradient px-5 py-3 rounded-xl font-display font-semibold text-xs sm:text-sm text-white shadow-lg">
+                    Start Stage 1 (MoU) →
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- All 7 Stages Complete Grid (From Brief) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 perspective-stage reveal-3d" id="roadmap-grid">
+            <!-- Stage 1 -->
+            <div class="tilt-card rounded-3xl p-7 cursor-pointer roadmap-card ring-2 ring-pink-500/60" data-stage-idx="0">
+              <div class="tilt-glare"></div>
+              <div class="tilt-inner space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="w-10 h-10 rounded-full btn-gradient text-white font-mono font-bold flex items-center justify-center text-sm shadow-md">1</span>
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-indigo-400">Alignment & MoU</span>
+                </div>
+                <h3 class="font-display font-bold text-lg">Stage 1 — Make it official</h3>
+                <p class="text-sm text-slate-300 dark:text-slate-300 leading-relaxed">
+                  We sign a clear MoU to align goals, timelines, and expectations. This ensures transparency and a smooth working relationship from day one.
+                </p>
+              </div>
+            </div>
+
+            <!-- Stage 2 -->
+            <div class="tilt-card rounded-3xl p-7 cursor-pointer roadmap-card" data-stage-idx="1">
+              <div class="tilt-glare"></div>
+              <div class="tilt-inner space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="w-10 h-10 rounded-full btn-gradient text-white font-mono font-bold flex items-center justify-center text-sm shadow-md">2</span>
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-indigo-400">Brand Strategy</span>
+                </div>
+                <h3 class="font-display font-bold text-lg">Stage 2 — Your vision, our strategy</h3>
+                <p class="text-sm text-slate-300 dark:text-slate-300 leading-relaxed">
+                  We understand your brand and audience deeply. Content is planned to meet your specific business goals.
+                </p>
+              </div>
+            </div>
+
+            <!-- Stage 3 -->
+            <div class="tilt-card rounded-3xl p-7 cursor-pointer roadmap-card" data-stage-idx="2">
+              <div class="tilt-glare"></div>
+              <div class="tilt-inner space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="w-10 h-10 rounded-full btn-gradient text-white font-mono font-bold flex items-center justify-center text-sm shadow-md">3</span>
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-indigo-400">Client Sign-Off</span>
+                </div>
+                <h3 class="font-display font-bold text-lg">Stage 3 — Creative green light</h3>
+                <p class="text-sm text-slate-300 dark:text-slate-300 leading-relaxed">
+                  You review the ideas, scripts, or concepts in advance. Nothing moves forward without your approval.
+                </p>
+              </div>
+            </div>
+
+            <!-- Stage 4 -->
+            <div class="tilt-card rounded-3xl p-7 cursor-pointer roadmap-card" data-stage-idx="3">
+              <div class="tilt-glare"></div>
+              <div class="tilt-inner space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="w-10 h-10 rounded-full btn-gradient text-white font-mono font-bold flex items-center justify-center text-sm shadow-md">4</span>
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-indigo-400">Production Shoot</span>
+                </div>
+                <h3 class="font-display font-bold text-lg">Stage 4 — Lights. Camera. Action.</h3>
+                <p class="text-sm text-slate-300 dark:text-slate-300 leading-relaxed">
+                  We execute the plan with structured, professional filming. Every shot is created with performance in mind.
+                </p>
+              </div>
+            </div>
+
+            <!-- Stage 5 -->
+            <div class="tilt-card rounded-3xl p-7 cursor-pointer roadmap-card" data-stage-idx="4">
+              <div class="tilt-glare"></div>
+              <div class="tilt-inner space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="w-10 h-10 rounded-full btn-gradient text-white font-mono font-bold flex items-center justify-center text-sm shadow-md">5</span>
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-indigo-400">Post-Production</span>
+                </div>
+                <h3 class="font-display font-bold text-lg">Stage 5 — The magic edit</h3>
+                <p class="text-sm text-slate-300 dark:text-slate-300 leading-relaxed">
+                  Footage is edited into engaging, high-quality content. We focus on clarity, storytelling, and conversions.
+                </p>
+              </div>
+            </div>
+
+            <!-- Stage 6 -->
+            <div class="tilt-card rounded-3xl p-7 cursor-pointer roadmap-card" data-stage-idx="5">
+              <div class="tilt-glare"></div>
+              <div class="tilt-inner space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="w-10 h-10 rounded-full btn-gradient text-white font-mono font-bold flex items-center justify-center text-sm shadow-md">6</span>
+                  <span class="text-[11px] font-mono uppercase tracking-wider text-indigo-400">Distribution</span>
+                </div>
+                <h3 class="font-display font-bold text-lg">Stage 6 — Launch ready</h3>
+                <p class="text-sm text-slate-300 dark:text-slate-300 leading-relaxed">
+                  Final content is approved and scheduled for posting. We also manage collaborations to boost reach and engagement.
+                </p>
+              </div>
+            </div>
+
+            <!-- Stage 7 (Spans full width on lg) -->
+            <div class="tilt-card rounded-3xl p-7 cursor-pointer roadmap-card md:col-span-2 lg:col-span-3 bg-gradient-to-r from-indigo-900/30 via-purple-900/30 to-pink-900/30" data-stage-idx="6">
+              <div class="tilt-glare"></div>
+              <div class="tilt-inner flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="flex items-start sm:items-center gap-4">
+                  <span class="w-12 h-12 rounded-full btn-gradient text-white font-mono font-bold flex items-center justify-center text-base shadow-lg shrink-0">7</span>
+                  <div class="space-y-1">
+                    <span class="text-[11px] font-mono uppercase tracking-wider text-pink-400">Measurable Impact</span>
+                    <h3 class="font-display font-bold text-xl">Stage 7 — The win-win</h3>
+                    <p class="text-sm sm:text-base text-slate-200 dark:text-slate-200 leading-relaxed">
+                      Your brand gains visibility, growth, and measurable results. Our reward is tied to the value we help create.
+                    </p>
+                  </div>
+                </div>
+                <button type="button" data-goto="work" class="px-5 py-2.5 rounded-xl border border-pink-500/40 bg-pink-500/10 hover:bg-pink-500/20 text-xs font-mono text-pink-300 shrink-0 self-start sm:self-center">
+                  See Our Work →
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- WEBSITE PAGE 4: WORK & PORTFOLIO           -->
+      <!-- ========================================== -->
+      <section id="page-work" data-page="work" class="page-section py-24 border-t border-indigo-500/20 relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-16">
+          
+          <div class="max-w-3xl space-y-4 reveal-3d readable-panel p-6 sm:p-8 rounded-3xl">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs font-mono uppercase tracking-widest">
+              <span>WEBSITE PAGE 4 • WORK & CONTENT PORTFOLIO</span>
+            </div>
+            <h2 class="font-display font-extrabold text-3xl sm:text-5xl tracking-tight">
+              Work & <span class="text-gradient">Content Creation Portfolio</span>
+            </h2>
+            <p class="text-slate-300 dark:text-slate-300 text-base sm:text-lg">
+              High-impact Instagram Reels, client edits, storytelling productions, and product showcases crafted by our studio.
+            </p>
+          </div>
+
+          <!-- Video Reel Gallery (15 Curated Drive Videos — Excludes "Dont use" Folder) -->
+          <div id="video-gallery" class="space-y-8 reveal-3d">
+            <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+              <div class="space-y-2 max-w-2xl readable-panel p-6 rounded-3xl">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-pink-500/15 border border-pink-500/35 text-pink-300 text-[11px] font-mono uppercase tracking-widest">
+                  <span class="w-1.5 h-1.5 rounded-full bg-pink-400 animate-pulse"></span>
+                  <span>Live Studio Reel Vault • 15 Curated Videos</span>
+                </div>
+                <h3 class="font-display font-extrabold text-2xl sm:text-4xl">Video &amp; Reel Gallery</h3>
+                <p class="text-sm sm:text-base text-slate-300">
+                  Browse client reels, storytelling edits, product showcases, and studio highlights directly from our Drive portfolio. Click any reel to watch in the cinema player.
+                </p>
+              </div>
+
+              <!-- Filter Tabs -->
+              <div class="flex flex-wrap items-center gap-2" id="reel-filter-group">
+                <button type="button" data-reel-filter="all" class="reel-filter-btn active px-4 py-2 rounded-xl text-xs font-mono border border-pink-500/40 bg-obsidian/60 text-slate-200 transition-all">
+                  All Reels (15)
+                </button>
+                <button type="button" data-reel-filter="client" class="reel-filter-btn px-4 py-2 rounded-xl text-xs font-mono border border-indigo-500/30 bg-obsidian/60 text-slate-300 hover:border-pink-500/40 transition-all">
+                  Client Reels (5)
+                </button>
+                <button type="button" data-reel-filter="storytelling" class="reel-filter-btn px-4 py-2 rounded-xl text-xs font-mono border border-indigo-500/30 bg-obsidian/60 text-slate-300 hover:border-pink-500/40 transition-all">
+                  Storytelling (4)
+                </button>
+                <button type="button" data-reel-filter="product" class="reel-filter-btn px-4 py-2 rounded-xl text-xs font-mono border border-indigo-500/30 bg-obsidian/60 text-slate-300 hover:border-pink-500/40 transition-all">
+                  Product Reels (2)
+                </button>
+                <button type="button" data-reel-filter="featured" class="reel-filter-btn px-4 py-2 rounded-xl text-xs font-mono border border-indigo-500/30 bg-obsidian/60 text-slate-300 hover:border-pink-500/40 transition-all">
+                  Featured Highlights (4)
+                </button>
+              </div>
+            </div>
+
+            <!-- Dynamic 9:16 Vertical Reel Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 perspective-stage" id="reel-gallery-grid"></div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 rounded-2xl bg-obsidian/60 border border-indigo-500/25 text-xs font-mono text-slate-400">
+              <span>Showing <strong id="reel-count-label" class="text-pink-300">15</strong> of 15 approved reels (videos inside the <span class="text-rose-300">&ldquo;Dont use&rdquo;</span> folder are excluded).</span>
+              <a href="https://drive.google.com/drive/folders/1XpYMt9Isz-PUmaF1d2VXPP2wW3we7PGz" target="_blank" rel="noopener noreferrer" class="text-indigo-300 hover:text-pink-400 transition-colors">
+                Open Source Drive Folder ↗
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- WEBSITE PAGE 5: DEDICATED CLIENTS PAGE     -->
+      <!-- ========================================== -->
+      <section id="page-clients" data-page="clients" class="page-section py-24 border-t border-indigo-500/20 relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
+          
+          <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 reveal-3d">
+            <div class="space-y-4 max-w-2xl readable-panel p-6 sm:p-8 rounded-3xl">
+              <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-pink-500/15 border border-pink-500/35 text-pink-300 text-xs font-mono uppercase tracking-widest">
+                <span>WEBSITE PAGE 5 • DEDICATED CLIENTS PAGE</span>
+              </div>
+              <h2 class="font-display font-extrabold text-3xl sm:text-5xl tracking-tight">
+                Our Clients: <span class="text-gradient">Brands &amp; Creators We’ve Helped Tell Their Story Better.</span>
+              </h2>
+              <p class="text-slate-200 text-sm sm:text-base">
+                Explore our 5 featured client portfolios across spiritual &amp; Vastu consulting, executive coaching, vegan skincare, early literacy, and financial advisory.
+              </p>
+            </div>
+
+            <!-- Interactive Category Filter Controls -->
+            <div class="flex flex-wrap items-center gap-2" id="client-filter-group">
+              <button type="button" data-client-filter="all" class="client-filter-btn active px-4 py-2 rounded-xl text-xs font-mono border border-pink-500/50 bg-pink-500/20 text-white transition-all">
+                All Portfolios (5)
+              </button>
+              <button type="button" data-client-filter="new" class="client-filter-btn px-4 py-2 rounded-xl text-xs font-mono border border-indigo-500/30 bg-obsidian/60 hover:bg-indigo-500/20 transition-all">
+                Featured &amp; New (2)
+              </button>
+              <button type="button" data-client-filter="deck" class="client-filter-btn px-4 py-2 rounded-xl text-xs font-mono border border-indigo-500/30 bg-obsidian/60 hover:bg-indigo-500/20 transition-all">
+                Core Roster (3)
+              </button>
+            </div>
+          </div>
+
+          <!-- 5 Client Portfolios Grid (Angels with Sammal #1) -->
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 perspective-stage reveal-3d" id="clients-grid">
+            
+            <!-- Client 1: Angels with Sammal (1st Spotlight Position) -->
+            <div class="tilt-card rounded-3xl p-7 flex flex-col justify-between client-item ring-2 ring-pink-500/50" data-tier="new">
+              <div class="tilt-glare"></div>
+              <div class="tilt-inner space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-1 rounded-lg text-xs font-mono font-bold bg-pink-500 text-white shadow">#01 • FEATURED</span>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-pink-500/20 text-pink-300 border border-pink-500/30">
+                    Spiritual &amp; Vastu • New
+                  </span>
+                </div>
+                <div>
+                  <h3 class="font-display font-extrabold text-2xl">1. Angels with Sammal</h3>
+                  <a href="https://www.instagram.com/angelswithsammal/" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-pink-400 hover:underline block mt-1">
+                    @angelswithsammal
+                  </a>
+                </div>
+                <p class="text-sm text-slate-200 leading-relaxed">
+                  Competitive social audit, Mahavastu spatial clarity reels, and manifestation content for Samal Shah.
+                </p>
+              </div>
+              <div class="tilt-inner pt-4 mt-5 border-t border-indigo-500/25 flex items-center justify-between text-xs font-mono">
+                <span class="text-pink-400">Mahavastu &amp; Spiritual</span>
+                <a href="https://www.instagram.com/angelswithsammal/" target="_blank" rel="noopener noreferrer" class="text-indigo-300 hover:text-pink-400 font-semibold">Instagram ↗</a>
+              </div>
+            </div>
+
+            <!-- Client 2: Tejraj Singh Anand -->
+            <div class="tilt-card rounded-3xl p-7 flex flex-col justify-between client-item" data-tier="deck">
+              <div class="tilt-glare"></div>
+              <div class="tilt-inner space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-mono font-bold text-indigo-400">#02</span>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                    Coaching &amp; Networking
+                  </span>
+                </div>
+                <div>
+                  <h3 class="font-display font-extrabold text-2xl">2. Tejraj Singh Anand</h3>
+                  <a href="https://www.instagram.com/raj_bach2000/" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-pink-400 hover:underline block mt-1">
+                    @raj_bach2000 • 11.7K followers • 1,796 posts
+                  </a>
+                </div>
+                <p class="text-sm text-slate-200 leading-relaxed">
+                  Personal brand content, networking value reels, and behavioral style coaching videos.
+                </p>
+              </div>
+              <div class="tilt-inner pt-4 mt-5 border-t border-indigo-500/25 flex items-center justify-between text-xs font-mono">
+                <span class="text-emerald-400">11.7K Followers</span>
+                <a href="https://www.instagram.com/raj_bach2000/" target="_blank" rel="noopener noreferrer" class="text-indigo-300 hover:text-pink-400 font-semibold">Instagram ↗</a>
+              </div>
+            </div>
+
+            <!-- Client 3: Room to Bloom -->
+            <div class="tilt-card rounded-3xl p-7 flex flex-col justify-between client-item" data-tier="deck">
+              <div class="tilt-glare"></div>
+              <div class="tilt-inner space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-mono font-bold text-indigo-400">#03</span>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                    Education &amp; Literacy
+                  </span>
+                </div>
+                <div>
+                  <h3 class="font-display font-extrabold text-2xl">3. Room to Bloom</h3>
+                  <a href="https://www.instagram.com/room.to.bloom_/" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-pink-400 hover:underline block mt-1">
+                    @room.to.bloom_ • 217 followers • 18 posts
+                  </a>
+                </div>
+                <p class="text-sm text-slate-200 leading-relaxed">
+                  Educational short-form video content, phonics literacy reels, and community updates.
+                </p>
+              </div>
+              <div class="tilt-inner pt-4 mt-5 border-t border-indigo-500/25 flex items-center justify-between text-xs font-mono">
+                <span class="text-blue-300">217 Followers</span>
+                <a href="https://www.instagram.com/room.to.bloom_/" target="_blank" rel="noopener noreferrer" class="text-indigo-300 hover:text-pink-400 font-semibold">Instagram ↗</a>
+              </div>
+            </div>
+
+            <!-- Client 4: Yash Finance Actualization Pyramid -->
+            <div class="tilt-card rounded-3xl p-7 flex flex-col justify-between client-item" data-tier="new">
+              <div class="tilt-glare"></div>
+              <div class="tilt-inner space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-mono font-bold text-pink-400">#04</span>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-pink-500/20 text-pink-300 border border-pink-500/30">
+                    Finance • New
+                  </span>
+                </div>
+                <div>
+                  <h3 class="font-display font-extrabold text-2xl">4. Yash Finance Actualization Pyramid</h3>
+                  <span class="text-xs font-mono text-amber-300/90 block mt-1">
+                    [Instagram Link / Handle to be provided]
+                  </span>
+                </div>
+                <p class="text-sm text-slate-200 leading-relaxed">
+                  Financial advisory positioning, educational reels, and brand content management.
+                </p>
+              </div>
+              <div class="tilt-inner pt-4 mt-5 border-t border-indigo-500/25 flex items-center justify-between text-xs font-mono">
+                <span class="text-pink-400">New Roster Addition</span>
+                <button type="button" data-goto="contact" class="text-indigo-300 hover:text-pink-400 font-semibold">Inquire ↗</button>
+              </div>
+            </div>
+
+            <!-- Client 5: Fuschia Vegan Formula -->
+            <div class="tilt-card rounded-3xl p-7 flex flex-col justify-between client-item" data-tier="deck">
+              <div class="tilt-glare"></div>
+              <div class="tilt-inner space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-mono font-bold text-indigo-400">#05</span>
+                  <span class="px-2.5 py-1 rounded-full text-[11px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    Skin &amp; Body Care
+                  </span>
+                </div>
+                <div>
+                  <h3 class="font-display font-extrabold text-2xl">5. Fuschia Vegan Formula</h3>
+                  <a href="https://www.instagram.com/veganfuschia/" target="_blank" rel="noopener noreferrer" class="text-xs font-mono text-pink-400 hover:underline block mt-1">
+                    @veganfuschia • 6,731 followers • 236 posts
+                  </a>
+                </div>
+                <p class="text-sm text-slate-200 leading-relaxed">
+                  Product-focused social content and brand storytelling for vegan skincare and body care.
+                </p>
+              </div>
+              <div class="tilt-inner pt-4 mt-5 border-t border-indigo-500/25 flex items-center justify-between text-xs font-mono">
+                <span class="text-emerald-400">6,731 Followers</span>
+                <a href="https://www.instagram.com/veganfuschia/" target="_blank" rel="noopener noreferrer" class="text-indigo-300 hover:text-pink-400 font-semibold">Instagram ↗</a>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+
+      <!-- ========================================== -->
+      <!-- WEBSITE PAGE 6: CONTACT US                 -->
+      <!-- ========================================== -->
+      <section id="page-contact" data-page="contact" class="page-section py-24 border-t border-indigo-500/20 relative">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
+          
+          <div class="max-w-3xl space-y-3 reveal-3d readable-panel p-6 sm:p-8 rounded-3xl">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-mono uppercase tracking-widest">
+              <span>WEBSITE PAGE 6 • CONTACT US</span>
+            </div>
+            <h2 class="font-display font-extrabold text-3xl sm:text-5xl tracking-tight">
+              READY TO WRITE YOUR <span class="text-gradient">NEXT CHAPTER?</span>
+            </h2>
+            <p class="text-base sm:text-xl text-slate-300 dark:text-slate-300">
+              More Information &amp; Project Inquiries
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 perspective-stage reveal-3d">
+            
+            <!-- Direct Agency Channels & Founders' Direct Lines -->
+            <div class="lg:col-span-5 space-y-6">
+              <div class="tilt-card rounded-3xl p-7 sm:p-8 space-y-6">
+                <div class="tilt-glare"></div>
+                <div class="tilt-inner space-y-6">
+                  <div>
+                    <span class="text-xs font-mono uppercase tracking-widest text-indigo-400">Direct Agency Channels</span>
+                    <h3 class="font-display font-bold text-2xl mt-1">Connect With The Studio</h3>
+                  </div>
+
+                  <div class="space-y-4">
+                    <!-- Email -->
+                    <div class="p-4 rounded-2xl bg-obsidian/50 border border-indigo-500/25 flex items-center justify-between gap-3">
+                      <div>
+                        <div class="text-xs font-mono text-slate-400">Email</div>
+                        <a href="mailto:thenarrative30@gmail.com" class="font-mono text-sm sm:text-base font-semibold text-pink-400 hover:underline">
+                          thenarrative30@gmail.com
+                        </a>
+                      </div>
+                      <button type="button" data-copy="thenarrative30@gmail.com" data-label="Studio Email" class="copy-btn px-3 py-1.5 rounded-xl text-xs font-mono bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-500/30">
+                        Copy
+                      </button>
+                    </div>
+
+                    <!-- Instagram -->
+                    <div class="p-4 rounded-2xl bg-obsidian/50 border border-indigo-500/25 flex items-center justify-between gap-3">
+                      <div>
+                        <div class="text-xs font-mono text-slate-400">Instagram</div>
+                        <a href="https://www.instagram.com/the.narrative30/" target="_blank" rel="noopener noreferrer" class="font-mono text-sm sm:text-base font-semibold text-indigo-300 hover:text-pink-400">
+                          @the.narrative30
+                        </a>
+                      </div>
+                      <a href="https://www.instagram.com/the.narrative30/" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl text-xs font-mono bg-pink-500/20 hover:bg-pink-500/30 text-pink-200 border border-pink-500/30">
+                        Open IG ↗
+                      </a>
+                    </div>
+                  </div>
+
+                  <!-- Founders' Direct Lines -->
+                  <div class="pt-4 border-t border-indigo-500/20 space-y-3">
+                    <div class="text-xs font-mono uppercase tracking-widest text-pink-400">Founders’ Direct Lines</div>
+
+                    <div class="space-y-2.5">
+                      <div class="flex items-center justify-between p-3 rounded-xl bg-obsidian/40 border border-indigo-500/20">
+                        <div>
+                          <div class="font-display font-semibold text-sm">Prisha Savla</div>
+                          <div class="text-xs font-mono text-slate-400">Lead Narrator &amp; Client Liaison</div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                          <a href="tel:9594306576" class="font-mono text-xs sm:text-sm text-indigo-300 hover:text-pink-400">9594306576</a>
+                          <button type="button" data-copy="9594306576" data-label="Prisha Savla's Number" class="copy-btn p-1.5 rounded-lg bg-indigo-500/15 text-xs font-mono text-indigo-300 hover:bg-indigo-500/30">Copy</button>
+                        </div>
+                      </div>
+
+                      <div class="flex items-center justify-between p-3 rounded-xl bg-obsidian/40 border border-indigo-500/20">
+                        <div>
+                          <div class="font-display font-semibold text-sm">Dhrumil Darji</div>
+                          <div class="text-xs font-mono text-slate-400">Visual Director</div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                          <a href="tel:8779039133" class="font-mono text-xs sm:text-sm text-indigo-300 hover:text-pink-400">8779039133</a>
+                          <button type="button" data-copy="8779039133" data-label="Dhrumil Darji's Number" class="copy-btn p-1.5 rounded-lg bg-indigo-500/15 text-xs font-mono text-indigo-300 hover:bg-indigo-500/30">Copy</button>
+                        </div>
+                      </div>
+
+                      <div class="flex items-center justify-between p-3 rounded-xl bg-obsidian/40 border border-indigo-500/20">
+                        <div>
+                          <div class="font-display font-semibold text-sm">Nia Shah</div>
+                          <div class="text-xs font-mono text-slate-400">The Content Architect</div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                          <a href="tel:9987781484" class="font-mono text-xs sm:text-sm text-indigo-300 hover:text-pink-400">9987781484</a>
+                          <button type="button" data-copy="9987781484" data-label="Nia Shah's Number" class="copy-btn p-1.5 rounded-lg bg-indigo-500/15 text-xs font-mono text-indigo-300 hover:bg-indigo-500/30">Copy</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Recommended Contact Form (All 5 Brief Fields) -->
+            <div class="lg:col-span-7">
+              <div class="tilt-card rounded-3xl p-7 sm:p-9">
+                <div class="tilt-glare"></div>
+                <div class="tilt-inner space-y-6">
+                  <div class="flex items-center justify-between border-b border-indigo-500/20 pb-4">
+                    <div>
+                      <span class="text-xs font-mono uppercase tracking-widest text-pink-400">Project Discovery Brief</span>
+                      <h3 class="font-display font-bold text-2xl mt-0.5">Start Your Brand Chapter</h3>
+                    </div>
+                    <span class="text-xs font-mono px-3 py-1 rounded-full bg-indigo-500/20 text-indigo-300">5-Point Brief</span>
+                  </div>
+
+                  <form id="narrative-contact-form" class="space-y-5" novalidate>
+                    <!-- Field 1: Full Name & Brand / Business Name -->
+                    <div>
+                      <label for="field-name-brand" class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-2">
+                        1. Full Name &amp; Brand / Business Name *
+                      </label>
+                      <input type="text" id="field-name-brand" required placeholder="e.g., Aarav Mehta — Lumina Skincare" class="w-full px-4 py-3.5 rounded-xl bg-obsidian/70 border border-indigo-500/30 text-white placeholder-slate-500 focus:outline-none focus:border-pink-500 text-sm" />
+                    </div>
+
+                    <!-- Field 2: Email Address & Phone / WhatsApp Number -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div>
+                        <label for="field-email" class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-2">
+                          2A. Email Address *
+                        </label>
+                        <input type="email" id="field-email" required placeholder="you@brand.com" class="w-full px-4 py-3.5 rounded-xl bg-obsidian/70 border border-indigo-500/30 text-white placeholder-slate-500 focus:outline-none focus:border-pink-500 text-sm" />
+                      </div>
+                      <div>
+                        <label for="field-phone" class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-2">
+                          2B. Phone / WhatsApp Number *
+                        </label>
+                        <input type="tel" id="field-phone" required placeholder="+91 98XXXXXXXX" class="w-full px-4 py-3.5 rounded-xl bg-obsidian/70 border border-indigo-500/30 text-white placeholder-slate-500 focus:outline-none focus:border-pink-500 text-sm" />
+                      </div>
+                    </div>
+
+                    <!-- Field 3: Current Instagram Handle or Website -->
+                    <div>
+                      <label for="field-handle" class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-2">
+                        3. Current Instagram Handle or Website
+                      </label>
+                      <input type="text" id="field-handle" placeholder="@yourbrand or https://yourbrand.com" class="w-full px-4 py-3.5 rounded-xl bg-obsidian/70 border border-indigo-500/30 text-white placeholder-slate-500 focus:outline-none focus:border-pink-500 text-sm" />
+                    </div>
+
+                    <!-- Field 4: Service Interest (Creation / Management / Strategy / Full Package) -->
+                    <div>
+                      <label for="field-service" class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-2">
+                        4. Service Interest *
+                      </label>
+                      <select id="field-service" class="w-full px-4 py-3.5 rounded-xl bg-obsidian/90 border border-indigo-500/30 text-white focus:outline-none focus:border-pink-500 text-sm">
+                        <option value="Full Package (Creation + Management + Strategy)">Full Package (Creation + Management + Strategy)</option>
+                        <option value="Creation (Custom Story-Driven Content & Reels)">Creation (Custom Story-Driven Content &amp; Reels)</option>
+                        <option value="Management (End-to-End Social Presence)">Management (End-to-End Social Presence)</option>
+                        <option value="Strategy (Market Positioning & Sales Planning)">Strategy (Market Positioning &amp; Sales Planning)</option>
+                      </select>
+                    </div>
+
+                    <!-- Field 5: Project Goals & Message -->
+                    <div>
+                      <label for="field-goals" class="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-2">
+                        5. Project Goals &amp; Message *
+                      </label>
+                      <textarea id="field-goals" rows="4" required placeholder="Tell us about your brand voice, target audience, and what you want to achieve in the next 90 days..." class="w-full px-4 py-3.5 rounded-xl bg-obsidian/70 border border-indigo-500/30 text-white placeholder-slate-500 focus:outline-none focus:border-pink-500 text-sm"></textarea>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-4 pt-2">
+                      <button type="submit" class="btn-gradient text-white font-display font-bold px-8 py-4 rounded-2xl shadow-xl flex items-center gap-2.5 text-sm sm:text-base">
+                        <span>Generate &amp; Send Project Brief</span>
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                      </button>
+                      <span class="text-xs font-mono text-slate-400">Direct response from Prisha, Nia &amp; Dhrumil</span>
+                    </div>
+                  </form>
+
+                  <!-- Generated Inquiry Preview Box (Revealed on Submit) -->
+                  <div id="inquiry-result-card" class="hidden p-5 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 space-y-4">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-mono uppercase tracking-widest text-emerald-400">✓ Project Brief Ready for Dispatch</span>
+                      <span id="inquiry-timestamp" class="text-[11px] font-mono text-slate-400">Just now</span>
+                    </div>
+                    <pre id="inquiry-summary-text" class="text-xs font-mono text-slate-200 whitespace-pre-wrap bg-obsidian/70 p-4 rounded-xl border border-indigo-500/20"></pre>
+                    <div class="flex flex-wrap items-center gap-3">
+                      <a id="inquiry-wa-link" href="https://wa.me/919594306576" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-obsidian font-display font-bold text-xs transition-all">
+                        Send via WhatsApp to Prisha (9594306576) ↗
+                      </a>
+                      <a id="inquiry-mailto-link" href="mailto:thenarrative30@gmail.com" class="px-4 py-2.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-200 border border-indigo-500/40 font-mono text-xs transition-all">
+                        Open in Email Client (thenarrative30@gmail.com) ↗
+                      </a>
+                      <button type="button" id="copy-brief-btn" class="px-4 py-2.5 rounded-xl bg-pink-500/20 hover:bg-pink-500/30 text-pink-200 border border-pink-500/40 font-mono text-xs transition-all">
+                        Copy Full Brief Text
+                      </button>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            </div>
+
+          </div>
+
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-indigo-500/20 bg-obsidian/80 backdrop-blur-xl py-12 relative z-10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 shrink-0">
+            <svg viewBox="0 0 240 240" class="w-full h-full overflow-visible drop-shadow-[0_0_10px_rgba(244,114,182,0.5)]" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="120" cy="120" r="98" stroke="#f472b6" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="520 45" transform="rotate(-25 120 120)" />
+              <circle cx="120" cy="120" r="93" stroke="#ec4899" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="390 90" opacity="0.85" transform="rotate(40 120 120)" />
+              <text x="118" y="84" text-anchor="middle" fill="#f472b6" style="font-family: 'Caveat', cursive; font-size: 52px; font-weight: 700;">The</text>
+              <text x="120" y="138" text-anchor="middle" fill="#f472b6" style="font-family: 'Caveat', cursive; font-size: 48px; font-weight: 700;">Narrative 30</text>
+              <text x="122" y="172" text-anchor="middle" fill="#f472b6" style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0.34em;">DESIGN</text>
+              <text x="122" y="191" text-anchor="middle" fill="#f472b6" style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13px; font-weight: 600; letter-spacing: 0.34em;">STUDIO</text>
+            </svg>
+          </div>
+          <div>
+            <p class="font-display font-bold text-sm">The Narrative — “Your Brand, Told Better”</p>
+            <p class="text-xs text-slate-400 font-mono">The Narrative 30 Design Studio • thenarrative30@gmail.com • @the.narrative30</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 text-xs font-mono text-slate-400">
+          <button type="button" data-goto="home" class="hover:text-pink-400">Home</button>
+          <span>•</span>
+          <button type="button" data-goto="about" class="hover:text-pink-400">About</button>
+          <span>•</span>
+          <button type="button" data-goto="services" class="hover:text-pink-400">Services</button>
+          <span>•</span>
+          <button type="button" data-goto="work" class="hover:text-pink-400">Work</button>
+          <span>•</span>
+          <button type="button" data-goto="clients" class="hover:text-pink-400">Clients</button>
+          <span>•</span>
+          <button type="button" data-goto="contact" class="hover:text-pink-400">Contact</button>
+        </div>
+      </div>
+    </footer>
+
+  </div>
+
+  <!-- Cinema Lightbox Modal for Video Reels -->
+  <div id="video-lightbox" class="fixed inset-0 z-[100] hidden bg-obsidian/95 backdrop-blur-xl flex items-center justify-center p-3 sm:p-4">
+    <div class="max-w-lg w-full rounded-3xl bg-midnight border border-pink-500/40 overflow-hidden shadow-2xl flex flex-col max-h-[92vh]">
+      <div class="flex items-start justify-between gap-3 px-5 py-4 border-b border-indigo-500/25">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 mb-1">
+            <span id="video-lightbox-badge" class="px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider bg-pink-500/20 text-pink-300 border border-pink-500/35">Client Reel</span>
+            <span id="video-lightbox-index" class="text-[11px] font-mono text-slate-400">1 / 15</span>
+          </div>
+          <h4 id="video-lightbox-title" class="font-display font-bold text-lg text-white truncate">Reel Title</h4>
+          <p id="video-lightbox-desc" class="text-xs text-slate-300 mt-0.5"></p>
+        </div>
+        <button type="button" id="close-video-lightbox-btn" class="px-3 py-1.5 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/30 text-xs font-mono hover:bg-rose-500/30 shrink-0">
+          Close ✕
+        </button>
+      </div>
+
+      <div class="relative w-full reel-poster-fallback flex items-center justify-center overflow-hidden" style="aspect-ratio: 9 / 14; max-height: 62vh;">
+        <!-- Poster fallback behind iframe -->
+        <img id="video-lightbox-poster" src="" alt="" class="absolute inset-0 w-full h-full object-cover opacity-35 pointer-events-none" />
+        <!-- Loading & blocked-embed fallback overlay -->
+        <div id="video-lightbox-fallback" class="absolute inset-0 z-10 flex flex-col items-center justify-center text-center px-6 py-5 bg-obsidian/70 backdrop-blur-sm">
+          <div id="video-lightbox-spinner" class="w-10 h-10 rounded-full border-2 border-pink-400/30 border-t-pink-400 animate-spin mb-4"></div>
+          <p id="video-lightbox-status-title" class="font-display font-bold text-sm text-white mb-1.5">Loading video preview...</p>
+          <p id="video-lightbox-status-sub" class="text-xs text-slate-300 leading-relaxed max-w-xs mb-4">
+            If the Drive file is set to Private or this viewer blocks embedded video, tap below to play it directly in Google Drive.
+          </p>
+          <a id="video-lightbox-fallback-btn" href="https://drive.google.com/drive/folders/1XpYMt9Isz-PUmaF1d2VXPP2wW3we7PGz" target="_blank" rel="noopener noreferrer" class="btn-gradient px-4 py-2 rounded-xl text-xs font-display font-bold text-white shadow-lg">
+            Watch in Google Drive ↗
+          </a>
+        </div>
+        <iframe
+          id="video-lightbox-iframe"
+          src="about:blank"
+          title="The Narrative Studio Video Player"
+          class="relative z-20 w-full h-full border-0 opacity-0 transition-opacity duration-300"
+          allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+          allowfullscreen
+        ></iframe>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 border-t border-indigo-500/25 bg-obsidian/85">
+        <div class="flex items-center gap-2">
+          <button type="button" id="prev-reel-btn" class="px-3.5 py-2 rounded-xl border border-indigo-500/30 text-xs font-mono text-slate-200 hover:bg-indigo-500/20 transition-all">← Prev</button>
+          <button type="button" id="next-reel-btn" class="px-3.5 py-2 rounded-xl border border-indigo-500/30 text-xs font-mono text-slate-200 hover:bg-indigo-500/20 transition-all">Next →</button>
+        </div>
+        <a id="video-lightbox-drive-link" href="https://drive.google.com/drive/folders/1XpYMt9Isz-PUmaF1d2VXPP2wW3we7PGz" target="_blank" rel="noopener noreferrer" class="btn-gradient px-4 py-2 rounded-xl text-xs font-display font-bold text-white shadow-lg">
+          Open in Google Drive ↗
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-banner" class="fixed bottom-6 right-6 z-50 hidden px-5 py-3.5 rounded-2xl bg-midnight/95 border border-pink-500/50 text-white shadow-2xl backdrop-blur-xl flex items-center gap-3">
+    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping"></span>
+    <span id="toast-message" class="text-xs sm:text-sm font-mono">Copied to clipboard</span>
+  </div>
+
+  <!-- Application & 3D WebGL Logic -->
+  <script>
+    (function() {
+      // ====================================================
+      // 1. STATE & DATA INVENTORY (Grounded from Brief)
+      // ====================================================
+      const state = {
+        activePage: 'home',
+        singlePageMode: false, // false = Continuous 3D Scroll, true = Dedicated Single-Page View
+        darkMode: true,
+        spinSpeed: 1.0,
+        sculptureMode: 0, // 0: TorusKnot, 1: Icosahedron Crystal, 2: Narrative Rings
+        activeStageIndex: 0,
+        clientFilter: 'all'
+      };
+
+      const roadmapStages = [
+        {
+          num: 1,
+          title: 'Stage 1 — Make it official',
+          desc: 'We sign a clear MoU to align goals, timelines, and expectations. This ensures transparency and a smooth working relationship from day one.',
+          owner: 'Lead: Prisha Savla & Nia Shah'
+        },
+        {
+          num: 2,
+          title: 'Stage 2 — Your vision, our strategy',
+          desc: 'We understand your brand and audience deeply. Content is planned to meet your specific business goals.',
+          owner: 'Lead: Nia Shah & Prisha Savla'
+        },
+        {
+          num: 3,
+          title: 'Stage 3 — Creative green light',
+          desc: 'You review the ideas, scripts, or concepts in advance. Nothing moves forward without your approval.',
+          owner: 'Lead: Prisha Savla & Nia Shah'
+        },
+        {
+          num: 4,
+          title: 'Stage 4 — Lights. Camera. Action.',
+          desc: 'We execute the plan with structured, professional filming. Every shot is created with performance in mind.',
+          owner: 'Lead: Dhrumil Darji & Prisha Savla'
+        },
+        {
+          num: 5,
+          title: 'Stage 5 — The magic edit',
+          desc: 'Footage is edited into engaging, high-quality content. We focus on clarity, storytelling, and conversions.',
+          owner: 'Lead: Dhrumil Darji'
+        },
+        {
+          num: 6,
+          title: 'Stage 6 — Launch ready',
+          desc: 'Final content is approved and scheduled for posting. We also manage collaborations to boost reach and engagement.',
+          owner: 'Lead: Nia Shah & Prisha Savla'
+        },
+        {
+          num: 7,
+          title: 'Stage 7 — The win-win',
+          desc: 'Your brand gains visibility, growth, and measurable results. Our reward is tied to the value we help create.',
+          owner: 'Full Studio Collective (@the.narrative30)'
+        }
+      ];
+
+      // ====================================================
+      // 2. TOAST & CLIPBOARD HELPER
+      // ====================================================
+      let toastTimer = null;
+      function showToast(msg) {
+        const banner = document.getElementById('toast-banner');
+        const text = document.getElementById('toast-message');
+        if (!banner || !text) return;
+        text.textContent = msg;
+        banner.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          banner.classList.add('hidden');
+        }, 3200);
+      }
+
+      function copyText(value, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(value).then(() => {
+            showToast('Copied ' + label + ': ' + value);
+          }).catch(() => fallbackCopy(value, label));
+        } else {
+          fallbackCopy(value, label);
+        }
+      }
+
+      function fallbackCopy(value, label) {
+        const ta = document.createElement('textarea');
+        ta.value = value;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Copied ' + label + ': ' + value);
+        } catch (e) {
+          showToast(label + ': ' + value);
+        }
+        document.body.removeChild(ta);
+      }
+
+      // ====================================================
+      // 3. THREE.JS 3D STUDIO CAMERA, REELS & GALAXY SCENE
+      // ====================================================
+      let scene, camera, renderer, mainGroup, cameraRigGroup, socialOrbitGroup, storyBookGroup, ringMesh1, ringMesh2, particlesMesh, galaxyCoreMesh;
+      let floatingStoryItems = [];
+      let mouseX = 0, mouseY = 0;
+      let targetCameraZ = 25;
+      let clockTime = 0;
+
+      // Helper to generate crisp canvas textures for 3D Social & Story Cards (No external file dependencies)
+      function makeStoryCardTexture(badgeText, titleText, subText, accentHex, iconType) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 420;
+        const ctx = c.getContext('2d');
+
+        // Card background
+        const grad = ctx.createLinearGradient(0, 0, 256, 420);
+        grad.addColorStop(0, 'rgba(15, 17, 42, 0.95)');
+        grad.addColorStop(0.5, 'rgba(30, 20, 65, 0.92)');
+        grad.addColorStop(1, 'rgba(12, 10, 30, 0.96)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 256, 420);
+
+        // Glowing neon frame border
+        ctx.strokeStyle = accentHex;
+        ctx.lineWidth = 6;
+        ctx.strokeRect(8, 8, 240, 404);
+
+        // Top IG Reel / Studio status bar
+        ctx.fillStyle = 'rgba(255,255,255,0.18)';
+        ctx.fillRect(24, 24, 62, 5);
+        ctx.fillRect(96, 24, 62, 5);
+        ctx.fillStyle = accentHex;
+        ctx.fillRect(168, 24, 62, 5);
+
+        // Top pill badge
+        ctx.fillStyle = accentHex;
+        ctx.font = 'bold 15px monospace';
+        ctx.fillText(badgeText, 24, 58);
+
+        // Center graphic icon (Play, Heart, Clapperboard, Growth, Mic, Script)
+        ctx.save();
+        ctx.translate(128, 175);
+        ctx.fillStyle = accentHex;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+
+        if (iconType === 'reel') {
+          // Outer glow circle + Play triangle
+          ctx.beginPath();
+          ctx.arc(0, 0, 46, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.moveTo(-14, -22);
+          ctx.lineTo(24, 0);
+          ctx.lineTo(-14, 22);
+          ctx.closePath();
+          ctx.fill();
+        } else if (iconType === 'heart') {
+          // Heart icon for social engagement
+          ctx.beginPath();
+          ctx.arc(-18, -12, 22, Math.PI, 0, false);
+          ctx.arc(18, -12, 22, Math.PI, 0, false);
+          ctx.lineTo(0, 34);
+          ctx.closePath();
+          ctx.fill();
+        } else if (iconType === 'clapper') {
+          // Director Clapperboard
+          ctx.fillRect(-42, -10, 84, 52);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-42, -32, 84, 18);
+          ctx.fillStyle = '#0f172a';
+          for (let i = -30; i < 40; i += 22) {
+            ctx.fillRect(i, -32, 10, 18);
+          }
+        } else if (iconType === 'growth') {
+          // Analytics bars & rising arrow
+          ctx.fillRect(-38, 10, 16, 28);
+          ctx.fillRect(-10, -8, 16, 46);
+          ctx.fillRect(18, -32, 16, 70);
+        } else {
+          // Story Book / Script
+          ctx.strokeRect(-38, -36, 76, 72);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(-24, -18, 48, 6);
+          ctx.fillRect(-24, -2, 48, 6);
+          ctx.fillRect(-24, 14, 32, 6);
+        }
+        ctx.restore();
+
+        // Bottom Story Caption
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 21px sans-serif';
+        ctx.fillText(titleText, 24, 305);
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '15px monospace';
+        ctx.fillText(subText, 24, 335);
+
+        // Engagement footer bar
+        ctx.fillStyle = accentHex;
+        ctx.font = 'bold 14px monospace';
+        ctx.fillText('♥ @the.narrative30  ↗', 24, 382);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      // Build 3D Cinema & Reel Production Camera Rig (Represents Dhrumil's Visual Direction & Studio Shoots)
+      function build3DCinemaCameraRig() {
+        const rig = new THREE.Group();
+
+        const bodyMat = new THREE.MeshPhysicalMaterial({
+          color: 0x161936,
+          emissive: 0x1e1b4b,
+          roughness: 0.25,
+          metalness: 0.85,
+          clearcoat: 0.9
+        });
+        const neonPinkMat = new THREE.MeshBasicMaterial({ color: 0xec4899 });
+        const neonBlueMat = new THREE.MeshBasicMaterial({ color: 0x3b82f6 });
+        const neonVioletMat = new THREE.MeshBasicMaterial({ color: 0xa855f7 });
+        const glassMat = new THREE.MeshPhysicalMaterial({
+          color: 0x38bdf8,
+          emissive: 0xec4899,
+          emissiveIntensity: 0.35,
+          roughness: 0.05,
+          metalness: 0.95
+        });
+
+        // 1. Main Cinema Camera Body
+        const bodyGeom = new THREE.BoxGeometry(4.2, 2.9, 3.0);
+        const bodyMesh = new THREE.Mesh(bodyGeom, bodyMat);
+        rig.add(bodyMesh);
+
+        // Wireframe neon trim on camera body
+        const bodyEdges = new THREE.LineSegments(
+          new THREE.EdgesGeometry(bodyGeom),
+          new THREE.LineBasicMaterial({ color: 0x818cf8, transparent: true, opacity: 0.65 })
+        );
+        rig.add(bodyEdges);
+
+        // 2. Telephoto Cinema Lens Barrel
+        const barrelGeom = new THREE.CylinderGeometry(1.15, 1.3, 2.4, 32);
+        barrelGeom.rotateX(Math.PI / 2);
+        const barrelMesh = new THREE.Mesh(barrelGeom, bodyMat);
+        barrelMesh.position.set(0, 0, 2.5);
+        rig.add(barrelMesh);
+
+        // Glowing Aperture Focus Rings on Lens
+        const focusRing1 = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.06, 16, 48), neonPinkMat);
+        focusRing1.position.set(0, 0, 2.2);
+        rig.add(focusRing1);
+
+        const focusRing2 = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.05, 16, 48), neonBlueMat);
+        focusRing2.position.set(0, 0, 3.1);
+        rig.add(focusRing2);
+
+        // Front Optical Lens Glass
+        const lensGlass = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.02, 0.2, 32), glassMat);
+        lensGlass.rotation.x = Math.PI / 2;
+        lensGlass.position.set(0, 0, 3.65);
+        rig.add(lensGlass);
+
+        // Matte Box / Cinema Lens Hood
+        const hoodGeom = new THREE.BoxGeometry(2.8, 2.3, 0.7);
+        const hoodEdges = new THREE.LineSegments(
+          new THREE.EdgesGeometry(hoodGeom),
+          new THREE.LineBasicMaterial({ color: 0xec4899, transparent: true, opacity: 0.85 })
+        );
+        hoodEdges.position.set(0, 0, 3.9);
+        rig.add(hoodEdges);
+
+        // 3. Top Twin 35mm Story Film Reels (Classic Cinema Meets Modern Reels)
+        function createFilmReel(xPos, zPos) {
+          const reelGroup = new THREE.Group();
+          const drum = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 0.45, 28), bodyMat);
+          drum.rotation.z = Math.PI / 2;
+          reelGroup.add(drum);
+
+          const rim1 = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.06, 12, 40), neonVioletMat);
+          rim1.rotation.y = Math.PI / 2;
+          rim1.position.x = 0.23;
+          reelGroup.add(rim1);
+
+          const rim2 = rim1.clone();
+          rim2.position.x = -0.23;
+          reelGroup.add(rim2);
+
+          reelGroup.position.set(xPos, 2.35, zPos);
+          return reelGroup;
+        }
+
+        const frontReel = createFilmReel(0, 0.65);
+        const backReel = createFilmReel(0, -1.05);
+        rig.add(frontReel);
+        rig.add(backReel);
+
+        // 4. Glowing "REC" Indicator Light & Side Articulating Monitor
+        const recDot = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+        recDot.position.set(1.6, 1.05, 1.55);
+        rig.add(recDot);
+
+        // Side Director Viewfinder Screen showing 9:16 Vertical Reel Preview
+        const monitorTex = makeStoryCardTexture('REC • 4K 60FPS', 'Your Brand,', 'Told Better.', '#ec4899', 'reel');
+        const monitorGeom = new THREE.PlaneGeometry(1.7, 2.7);
+        const monitorMat = new THREE.MeshBasicMaterial({ map: monitorTex, side: THREE.DoubleSide });
+        const monitorMesh = new THREE.Mesh(monitorGeom, monitorMat);
+        monitorMesh.position.set(-3.1, 0.2, 0.8);
+        monitorMesh.rotation.y = 0.35;
+        rig.add(monitorMesh);
+
+        // Subtle Volumetric Light Cone projecting from the camera lens ("Projecting Your Brand Story")
+        const coneGeom = new THREE.ConeGeometry(4.2, 10.5, 32, 1, true);
+        coneGeom.rotateX(-Math.PI / 2);
+        const coneMat = new THREE.MeshBasicMaterial({
+          color: 0x8b5cf6,
+          transparent: true,
+          opacity: 0.07,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const lightBeam = new THREE.Mesh(coneGeom, coneMat);
+        lightBeam.position.set(0, 0, 8.8);
+        rig.add(lightBeam);
+
+        rig.userData = { frontReel, backReel, recDot };
+        return rig;
+      }
+
+      // Build Orbiting 3D Social Media Reels, Clapperboard, Story Script & Engagement Constellation
+      function buildSocialStoryConstellation() {
+        const group = new THREE.Group();
+        floatingStoryItems = [];
+
+        const cardsConfig = [
+          {
+            badge: 'PILLAR 01 • CREATION',
+            title: 'Stop The Scroll',
+            sub: 'Story-Driven Reels',
+            color: '#3b82f6',
+            icon: 'reel',
+            radius: 11.2,
+            angle: 0.2,
+            yOffset: 2.6,
+            speed: 0.65
+          },
+          {
+            badge: 'PILLAR 02 • MANAGEMENT',
+            title: 'End-To-End Growth',
+            sub: 'Consistent Presence',
+            color: '#a855f7',
+            icon: 'heart',
+            radius: 12.4,
+            angle: 1.45,
+            yOffset: -2.4,
+            speed: 0.55
+          },
+          {
+            badge: 'PILLAR 03 • STRATEGY',
+            title: 'Brand Positioning',
+            sub: 'Views Into Customers',
+            color: '#ec4899',
+            icon: 'growth',
+            radius: 11.8,
+            angle: 2.65,
+            yOffset: 2.1,
+            speed: 0.6
+          },
+          {
+            badge: 'NIA • SCRIPT ARCHITECT',
+            title: 'Narrative Hook',
+            sub: 'Trend & Reel Ideation',
+            color: '#60a5fa',
+            icon: 'script',
+            radius: 13.0,
+            angle: 3.85,
+            yOffset: -2.0,
+            speed: 0.5
+          },
+          {
+            badge: 'DHRUMIL • VISUALS',
+            title: 'Lights. Camera.',
+            sub: 'The Magic Edit',
+            color: '#c084fc',
+            icon: 'clapper',
+            radius: 11.5,
+            angle: 5.0,
+            yOffset: 2.8,
+            speed: 0.7
+          },
+          {
+            badge: 'PRISHA • LEAD NARRATOR',
+            title: 'Brand Voice',
+            sub: 'On-Camera Storytelling',
+            color: '#f472b6',
+            icon: 'reel',
+            radius: 12.6,
+            angle: 5.9,
+            yOffset: -2.5,
+            speed: 0.58
+          }
+        ];
+
+        cardsConfig.forEach((cfg, idx) => {
+          const cardHolder = new THREE.Group();
+          const tex = makeStoryCardTexture(cfg.badge, cfg.title, cfg.sub, cfg.color, cfg.icon);
+
+          // 9:16 Vertical Social Reel Card Mesh
+          const planeGeom = new THREE.PlaneGeometry(2.55, 4.15);
+          const planeMat = new THREE.MeshBasicMaterial({
+            map: tex,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.94
+          });
+          const cardMesh = new THREE.Mesh(planeGeom, planeMat);
+          cardHolder.add(cardMesh);
+
+          // Initial orbital placement
+          cardHolder.position.set(
+            Math.cos(cfg.angle) * cfg.radius,
+            cfg.yOffset,
+            Math.sin(cfg.angle) * cfg.radius
+          );
+          cardHolder.lookAt(0, 0, 0);
+
+          cardHolder.userData = {
+            baseAngle: cfg.angle,
+            radius: cfg.radius,
+            baseY: cfg.yOffset,
+            speed: cfg.speed,
+            phase: idx * 1.1
+          };
+
+          group.add(cardHolder);
+          floatingStoryItems.push(cardHolder);
+        });
+
+        return group;
+      }
+
+      // Build Open 3D Story Book ("Write Your Next Chapter" — The Narrative)
+      function buildOpenStorybookMesh() {
+        const bookGroup = new THREE.Group();
+        const coverMat = new THREE.MeshPhysicalMaterial({
+          color: 0x311042,
+          emissive: 0x1e1b4b,
+          roughness: 0.3,
+          metalness: 0.7
+        });
+        const pageMat = new THREE.MeshBasicMaterial({
+          color: 0xf8fafc,
+          wireframe: true,
+          transparent: true,
+          opacity: 0.32
+        });
+
+        const leftCover = new THREE.Mesh(new THREE.BoxGeometry(3.2, 4.2, 0.18), coverMat);
+        leftCover.position.set(-1.55, 0, 0);
+        leftCover.rotation.y = 0.28;
+        bookGroup.add(leftCover);
+
+        const rightCover = new THREE.Mesh(new THREE.BoxGeometry(3.2, 4.2, 0.18), coverMat);
+        rightCover.position.set(1.55, 0, 0);
+        rightCover.rotation.y = -0.28;
+        bookGroup.add(rightCover);
+
+        const leftPage = new THREE.Mesh(new THREE.BoxGeometry(2.95, 3.9, 0.22), pageMat);
+        leftPage.position.set(-1.45, 0, 0.12);
+        leftPage.rotation.y = 0.28;
+        bookGroup.add(leftPage);
+
+        const rightPage = new THREE.Mesh(new THREE.BoxGeometry(2.95, 3.9, 0.22), pageMat);
+        rightPage.position.set(1.45, 0, 0.12);
+        rightPage.rotation.y = -0.28;
+        bookGroup.add(rightPage);
+
+        bookGroup.position.set(0, -5.2, -3.5);
+        bookGroup.rotation.x = -0.45;
+        return bookGroup;
+      }
+
+      function applySculptureFocusMode(mode) {
+        if (!cameraRigGroup || !socialOrbitGroup || !storyBookGroup) return;
+        // Mode 0: Full Studio Story (Cinema Camera + Social Reels + Galaxy)
+        // Mode 1: Social Reels & Story Cards Constellation + Galaxy
+        // Mode 2: Cinema Camera Rig + Galaxy
+        if (mode === 0) {
+          cameraRigGroup.visible = true;
+          socialOrbitGroup.visible = true;
+          storyBookGroup.visible = true;
+          cameraRigGroup.scale.setScalar(0.95);
+        } else if (mode === 1) {
+          cameraRigGroup.visible = false;
+          socialOrbitGroup.visible = true;
+          storyBookGroup.visible = true;
+        } else {
+          cameraRigGroup.visible = true;
+          socialOrbitGroup.visible = false;
+          storyBookGroup.visible = true;
+          cameraRigGroup.scale.setScalar(1.22);
+        }
+      }
+
+      function initThreeJS() {
+        const canvas = document.getElementById('webgl-canvas');
+        if (!canvas || typeof THREE === 'undefined') return;
+
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.z = 25;
+
+        renderer = new THREE.WebGLRenderer({ canvas: canvas, alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+        mainGroup = new THREE.Group();
+        scene.add(mainGroup);
+
+        // Ambient & Studio Key/Rim Lights (Electric Blue, Indigo, Magenta)
+        const ambientLight = new THREE.AmbientLight(0x6366f1, 1.05);
+        scene.add(ambientLight);
+
+        const light1 = new THREE.PointLight(0x3b82f6, 3.5, 90);
+        light1.position.set(18, 15, 18);
+        scene.add(light1);
+
+        const light2 = new THREE.PointLight(0xec4899, 3.5, 90);
+        light2.position.set(-18, -14, 16);
+        scene.add(light2);
+
+        // 1. 3D Cinema & Content Production Camera Rig at Center
+        cameraRigGroup = build3DCinemaCameraRig();
+        cameraRigGroup.scale.setScalar(0.95);
+        mainGroup.add(cameraRigGroup);
+
+        // 2. Orbiting 9:16 Social Media Reels & Brand Story Constellation
+        socialOrbitGroup = buildSocialStoryConstellation();
+        mainGroup.add(socialOrbitGroup);
+
+        // 3. Open 3D Story Book ("Write Your Next Chapter")
+        storyBookGroup = buildOpenStorybookMesh();
+        mainGroup.add(storyBookGroup);
+
+        // 4. Orbital Narrative Timeline Rings
+        const ringGeom1 = new THREE.TorusGeometry(11.6, 0.05, 16, 140);
+        const ringMat1 = new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.35 });
+        ringMesh1 = new THREE.Mesh(ringGeom1, ringMat1);
+        ringMesh1.rotation.x = Math.PI / 2.3;
+        mainGroup.add(ringMesh1);
+
+        const ringGeom2 = new THREE.TorusGeometry(14.2, 0.04, 16, 140);
+        const ringMat2 = new THREE.MeshBasicMaterial({ color: 0xec4899, transparent: true, opacity: 0.28 });
+        ringMesh2 = new THREE.Mesh(ringGeom2, ringMat2);
+        ringMesh2.rotation.y = Math.PI / 3.2;
+        mainGroup.add(ringMesh2);
+
+        // 5. Spiral Galaxy & Starfield Nebula (Preserved & Enhanced!)
+        const particleCount = 1200;
+        const positions = new Float32Array(particleCount * 3);
+        const colors = new Float32Array(particleCount * 3);
+        const palette = [
+          new THREE.Color(0x60a5fa), // Electric Blue
+          new THREE.Color(0xa855f7), // Violet
+          new THREE.Color(0xf472b6), // Pink/Magenta
+          new THREE.Color(0x818cf8)  // Indigo
+        ];
+
+        for (let i = 0; i < particleCount; i++) {
+          // Spiral galaxy arms + deep starfield distribution
+          const branchAngle = (i % 4) * ((Math.PI * 2) / 4);
+          const radius = 6 + Math.pow(Math.random(), 1.35) * 44;
+          const spinAngle = radius * 0.22;
+          const randomX = (Math.random() - 0.5) * 8;
+          const randomY = (Math.random() - 0.5) * 18;
+          const randomZ = (Math.random() - 0.5) * 8;
+
+          positions[i * 3] = Math.cos(branchAngle + spinAngle) * radius + randomX;
+          positions[i * 3 + 1] = randomY;
+          positions[i * 3 + 2] = Math.sin(branchAngle + spinAngle) * radius + randomZ;
+
+          const col = palette[i % palette.length];
+          colors[i * 3] = col.r;
+          colors[i * 3 + 1] = col.g;
+          colors[i * 3 + 2] = col.b;
+        }
+
+        const partGeom = new THREE.BufferGeometry();
+        partGeom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        partGeom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+        const partMat = new THREE.PointsMaterial({
+          size: 0.22,
+          vertexColors: true,
+          transparent: true,
+          opacity: 0.85
+        });
+        particlesMesh = new THREE.Points(partGeom, partMat);
+        scene.add(particlesMesh);
+
+        window.addEventListener('mousemove', (e) => {
+          mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+          mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+        });
+
+        window.addEventListener('resize', () => {
+          if (!camera || !renderer) return;
+          camera.aspect = window.innerWidth / window.innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        animateThreeJS();
+      }
+
+      function animateThreeJS() {
+        requestAnimationFrame(animateThreeJS);
+        if (!renderer || !scene || !camera) return;
+
+        const speed = 0.0045 * state.spinSpeed;
+        clockTime += speed;
+
+        // Animate 3D Cinema Camera Rig & spinning 35mm film reels
+        if (cameraRigGroup && cameraRigGroup.visible) {
+          cameraRigGroup.rotation.y = Math.sin(clockTime * 0.9) * 0.55 + mouseX * 0.35;
+          cameraRigGroup.rotation.x = Math.cos(clockTime * 0.6) * 0.18 - mouseY * 0.2;
+          if (cameraRigGroup.userData.frontReel) {
+            cameraRigGroup.userData.frontReel.rotation.x += speed * 4.5;
+            cameraRigGroup.userData.backReel.rotation.x += speed * 4.5;
+          }
+        }
+
+        // Orbit & gently bob the 9:16 Social Media Story Cards around the galaxy
+        if (socialOrbitGroup && socialOrbitGroup.visible) {
+          floatingStoryItems.forEach((item) => {
+            const u = item.userData;
+            const currentAngle = u.baseAngle + clockTime * u.speed;
+            item.position.x = Math.cos(currentAngle) * u.radius;
+            item.position.z = Math.sin(currentAngle) * u.radius;
+            item.position.y = u.baseY + Math.sin(clockTime * 2.2 + u.phase) * 0.85;
+            item.lookAt(camera.position);
+          });
+        }
+
+        // Gentle float on the 3D Open Storybook
+        if (storyBookGroup) {
+          storyBookGroup.rotation.z = Math.sin(clockTime * 1.3) * 0.08;
+          storyBookGroup.position.y = -5.2 + Math.cos(clockTime * 1.5) * 0.4;
+        }
+
+        if (ringMesh1 && ringMesh2) {
+          ringMesh1.rotation.z -= speed * 0.7;
+          ringMesh2.rotation.x += speed * 0.5;
+        }
+
+        // Swirl the Spiral Galaxy Nebula
+        if (particlesMesh) {
+          particlesMesh.rotation.y += speed * 0.22;
+          particlesMesh.rotation.z = Math.sin(clockTime * 0.3) * 0.08;
+        }
+
+        // Smooth camera parallax with scroll and cursor
+        const scrollOffset = window.scrollY * 0.0022;
+        mainGroup.position.x += (mouseX * 3.2 - mainGroup.position.x) * 0.05;
+        mainGroup.position.y += (-mouseY * 2.2 - mainGroup.position.y) * 0.05;
+        mainGroup.rotation.y = scrollOffset * 0.45;
+
+        camera.position.z += (targetCameraZ - camera.position.z) * 0.05;
+        renderer.render(scene, camera);
+      }
+
+      // ====================================================
+      // 4. 3D PERSPECTIVE TILT CARDS
+      // ====================================================
+      function initTiltCards() {
+        const cards = document.querySelectorAll('.tilt-card');
+        cards.forEach((card) => {
+          card.addEventListener('mousemove', (e) => {
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            const rotateX = ((y - centerY) / centerY) * -5.5;
+            const rotateY = ((x - centerX) / centerX) * 5.5;
+
+            card.style.setProperty('--mouse-x', `${x}px`);
+            card.style.setProperty('--mouse-y', `${y}px`);
+            card.style.transform = `perspective(1200px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) scale3d(1.01, 1.01, 1.01)`;
+          });
+
+          card.addEventListener('mouseleave', () => {
+            card.style.transform = 'perspective(1200px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+          });
+        });
+      }
+
+      // ====================================================
+      // 5. NAVIGATION & LAYOUT MODE (3D SCROLL vs SINGLE PAGE)
+      // ====================================================
+      function setActiveNavPill(pageId) {
+        state.activePage = pageId;
+        document.querySelectorAll('.nav-pill').forEach((btn) => {
+          if (btn.getAttribute('data-nav') === pageId) {
+            btn.classList.add('active');
+          } else {
+            btn.classList.remove('active');
+          }
+        });
+
+        // Morph 3D camera depth slightly per section
+        const depthMap = { home: 25, about: 23, services: 22, work: 24, clients: 23, contact: 21 };
+        targetCameraZ = depthMap[pageId] || 25;
+      }
+
+      function navigateToPage(pageId) {
+        setActiveNavPill(pageId);
+        const sections = document.querySelectorAll('.page-section');
+
+        if (state.singlePageMode) {
+          sections.forEach((sec) => {
+            if (sec.getAttribute('data-page') === pageId) {
+              sec.classList.remove('page-hidden');
+              sec.querySelectorAll('.reveal-3d').forEach(el => el.classList.add('visible'));
+            } else {
+              sec.classList.add('page-hidden');
+            }
+          });
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          sections.forEach((sec) => sec.classList.remove('page-hidden'));
+          const target = document.getElementById('page-' + pageId);
+          if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }
+
+        // Close mobile menu if open
+        const mobileMenu = document.getElementById('mobile-menu');
+        if (mobileMenu) mobileMenu.classList.add('hidden');
+      }
+
+      // ====================================================
+      // 6. 7-STAGE CLIENT ROADMAP INTERACTIVE STEPPER
+      // ====================================================
+      function renderRoadmapStepper() {
+        const bar = document.getElementById('stage-selector-bar');
+        if (!bar) return;
+        bar.innerHTML = '';
+
+        roadmapStages.forEach((st, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          const isActive = idx === state.activeStageIndex;
+          btn.className = isActive
+            ? 'py-2.5 px-2 rounded-xl font-mono text-xs font-bold btn-gradient text-white shadow-lg transition-all'
+            : 'py-2.5 px-2 rounded-xl font-mono text-xs border border-indigo-500/30 bg-obsidian/50 text-slate-300 hover:border-pink-500/40 transition-all';
+          btn.textContent = '0' + st.num;
+          btn.addEventListener('click', () => selectStage(idx));
+          bar.appendChild(btn);
+        });
+
+        const current = roadmapStages[state.activeStageIndex];
+        document.getElementById('stage-progress-label').textContent = `Stage ${current.num} of 7`;
+        document.getElementById('spotlight-num').textContent = `STAGE 0${current.num}`;
+        document.getElementById('spotlight-owner').textContent = current.owner;
+        document.getElementById('spotlight-title').textContent = current.title;
+        document.getElementById('spotlight-desc').textContent = current.desc;
+
+        document.querySelectorAll('.roadmap-card').forEach((card) => {
+          const cIdx = parseInt(card.getAttribute('data-stage-idx'), 10);
+          if (cIdx === state.activeStageIndex) {
+            card.classList.add('ring-2', 'ring-pink-500/60');
+          } else {
+            card.classList.remove('ring-2', 'ring-pink-500/60');
+          }
+        });
+      }
+
+      function selectStage(idx) {
+        state.activeStageIndex = (idx + roadmapStages.length) % roadmapStages.length;
+        renderRoadmapStepper();
+      }
+
+      // ====================================================
+      // 7. CLIENTS FILTERING & PHOTO LIGHTBOX
+      // ====================================================
+      function initClientFilters() {
+        const buttons = document.querySelectorAll('.client-filter-btn');
+        const items = document.querySelectorAll('.client-item');
+
+        buttons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const filter = btn.getAttribute('data-client-filter');
+            state.clientFilter = filter;
+
+            buttons.forEach((b) => {
+              b.classList.remove('active', 'border-pink-500/50', 'bg-pink-500/20', 'text-white');
+              b.classList.add('border-indigo-500/30', 'bg-indigo-500/10');
+            });
+            btn.classList.add('active', 'border-pink-500/50', 'bg-pink-500/20', 'text-white');
+
+            items.forEach((item) => {
+              const tier = item.getAttribute('data-tier');
+              if (filter === 'all' || filter === tier) {
+                item.classList.remove('hidden');
+              } else {
+                item.classList.add('hidden');
+              }
+            });
+          });
+        });
+      }
+
+      // ====================================================
+      // 7B. VIDEO & REEL GALLERY (15 Google Drive Videos)
+      //     Excludes the "Dont use" folder completely
+      // ====================================================
+      const studioReels = [
+        {
+          order: 1,
+          id: '1OloW2qtOuCJgjS1jFOzP06Fh4UKgYDy2',
+          category: 'featured',
+          badge: 'Featured Highlight',
+          folder: 'Website videos',
+          title: 'Quick Studio Brand Teaser',
+          client: 'The Narrative 30',
+          desc: 'Punchy short-form brand teaser crafted to stop the scroll in the first 3 seconds.',
+          size: '2.7 MB',
+          accent: '#a855f7'
+        },
+        {
+          order: 2,
+          id: '1_5z5-GAvcTXA-rrnKwPPAgrEFTG15VG0',
+          category: 'client',
+          badge: 'Client Reel',
+          folder: 'Client reel',
+          title: 'Kali Chaudas Energy Cleansing',
+          client: 'Angels with Sammal',
+          desc: 'Festive positivity mantra & spiritual guidance reel crafted for engagement and shares.',
+          size: '60.4 MB',
+          accent: '#a855f7'
+        },
+        {
+          order: 3,
+          id: '1FBNo1gl7Avv89FbtsKnzZzfMzIC7JoLZ',
+          category: 'product',
+          badge: 'Product Reel',
+          folder: 'Product reels',
+          title: 'Mood-Making Candles Reel',
+          client: 'Miss Candlier',
+          desc: 'Crisp product storytelling reel introducing handcrafted aesthetic mood candles.',
+          size: '5.5 MB',
+          accent: '#fbbf24'
+        },
+        {
+          order: 4,
+          id: '1HWmSHybjD-azI4bLLMTAcDf2y5-cYitc',
+          category: 'storytelling',
+          badge: 'Storytelling',
+          folder: 'Storytelling',
+          title: 'Visual Storytelling Montage',
+          client: 'Studio Concept',
+          desc: 'Aesthetic visual narrative edit designed for mood, atmosphere, and retention.',
+          size: '52.7 MB',
+          accent: '#8b5cf6'
+        },
+        {
+          order: 5,
+          id: '1QvH3qpDZCF0F4dbqY9dF7WJLuJ2c2uiy',
+          category: 'client',
+          badge: 'Client Reel',
+          folder: 'Client reel',
+          title: 'Holiday Wish List Reel',
+          client: 'Client Showcase',
+          desc: 'Playful festive storytelling reel capturing candid holiday wishes and joyful moments.',
+          size: '23.1 MB',
+          accent: '#60a5fa'
+        },
+        {
+          order: 6,
+          id: '1SArHHiMlJbhZi_ycCHUhZ9GCxNv9Yanc',
+          category: 'client',
+          badge: 'Client Reel',
+          folder: 'Client reel',
+          title: 'Gulzar Quote: Trust & Respect',
+          client: 'Tejraj Singh Anand',
+          desc: 'Reflective personal-brand reel blending Gulzar poetry, values, and warm narration.',
+          size: '25.5 MB',
+          accent: '#818cf8'
+        },
+        {
+          order: 7,
+          id: '1LzBQdRgYckC9akX_1f-wz3aG5igxyLwp',
+          category: 'client',
+          badge: 'Client Reel',
+          folder: 'Client reel',
+          title: 'Tarot Guidance Reading',
+          client: 'Angels with Sammal',
+          desc: 'Multi-card tarot reading reel with high-retention hook and consultation CTA.',
+          size: '95.2 MB',
+          accent: '#f472b6'
+        },
+        {
+          order: 8,
+          id: '1iiUDxwOMeMG2CJPZuCzLivrtKA7mGKBc',
+          category: 'featured',
+          badge: 'Featured Highlight',
+          folder: 'Website videos',
+          title: 'Studio Highlight Edit',
+          client: 'The Narrative 30',
+          desc: 'Dynamic studio reel showcasing transitions, rhythm, and on-brand pacing.',
+          size: '17.7 MB',
+          accent: '#ec4899'
+        },
+        {
+          order: 9,
+          id: '1juFq-Ixsz2z5QXIpYe31EHdV7QXo8B1b',
+          category: 'product',
+          badge: 'Product Reel',
+          folder: 'Product reels',
+          title: 'Luxury Product Showcase',
+          client: 'Product Production',
+          desc: 'Clean, dynamic product showcase highlighting texture, lighting, and brand polish.',
+          size: '25.9 MB',
+          accent: '#38bdf8'
+        },
+        {
+          order: 10,
+          id: '10B8Q1qI3fwZuLXOrtG-wGZ0mI8d3_5I-',
+          category: 'featured',
+          badge: 'Featured Highlight',
+          folder: 'Website videos',
+          title: 'JSD Fitness Challenge Giveaway',
+          client: 'JSD Guilt-Free Ladoos',
+          desc: 'High-energy Mumbai campaign reel driving Instagram follows and daily step entries.',
+          size: '60.7 MB',
+          accent: '#34d399'
+        },
+        {
+          order: 11,
+          id: '1mfD64ADx-kX8PK_jakts-EzRrpIQHCwC',
+          category: 'client',
+          badge: 'Client Reel',
+          folder: 'Client reel',
+          title: 'Cosmos Manifestation Ritual',
+          client: 'Angels with Sammal',
+          desc: 'Guided Thursday cosmos manifestation reel with visual hand-mudra storytelling.',
+          size: '63.8 MB',
+          accent: '#ec4899'
+        },
+        {
+          order: 12,
+          id: '1O9Ej53NkmHYrsp3lmDkUod2VDlh73ISm',
+          category: 'featured',
+          badge: 'Featured Highlight',
+          folder: 'Website videos',
+          title: 'PG Level of Networking',
+          client: 'Tejraj Singh Anand',
+          desc: 'Authority-building coaching reel focused on values, referrals, and enrollment.',
+          size: '6.9 MB',
+          accent: '#6366f1'
+        },
+        {
+          order: 13,
+          id: '1dqfSk-lBhEuGP4rQJ1rbianxQKRNEoXP',
+          category: 'storytelling',
+          badge: 'Storytelling',
+          folder: 'Storytelling',
+          title: 'Shayari Narrative Edit',
+          client: 'Studio Concept',
+          desc: 'Lyrical romantic mood-piece pairing expressive pacing with rhythmic cuts.',
+          size: '96.7 MB',
+          accent: '#ec4899'
+        },
+        {
+          order: 14,
+          id: '1DFZXPvepgZuqCORYY4blSYmw_2emoHBT',
+          category: 'storytelling',
+          badge: 'Storytelling',
+          folder: 'Storytelling',
+          title: 'Modak Candles Bappa Challenge',
+          client: 'Miss Candlier Collab',
+          desc: 'Fast-paced festive storytelling challenge highlighting unique modak-shaped candles.',
+          size: '122.0 MB',
+          accent: '#f59e0b'
+        },
+        {
+          order: 15,
+          id: '1ZuZ4KqZpoow5qU1zEDOdyPIenGpKqXYh',
+          category: 'storytelling',
+          badge: 'Storytelling',
+          folder: 'Storytelling',
+          title: 'Cinematic Dialogue Story',
+          client: 'Studio Concept',
+          desc: 'Character-driven dialogue edit showcasing scripting, timing, and narrative flair.',
+          size: '79.3 MB',
+          accent: '#c084fc'
+        }
+      ];
+
+      let activeReelFilter = 'all';
+      let visibleReelList = studioReels.slice();
+      let currentReelIdx = 0;
+
+      function renderVideoGallery() {
+        const grid = document.getElementById('reel-gallery-grid');
+        const countLabel = document.getElementById('reel-count-label');
+        if (!grid) return;
+
+        visibleReelList = activeReelFilter === 'all'
+          ? studioReels.slice()
+          : studioReels.filter(r => r.category === activeReelFilter);
+
+        if (countLabel) countLabel.textContent = String(visibleReelList.length);
+        grid.innerHTML = '';
+
+        visibleReelList.forEach((reel, idx) => {
+          const card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'reel-card tilt-card rounded-3xl overflow-hidden text-left group flex flex-col justify-between border border-indigo-500/30 hover:border-pink-400/60 focus:outline-none focus:ring-2 focus:ring-pink-500/60';
+          card.setAttribute('data-reel-idx', String(idx));
+
+          const thumbUrl = 'https://drive.google.com/thumbnail?id=' + reel.id + '&sz=w600';
+
+          card.innerHTML =
+            '<div class="tilt-glare"></div>' +
+            '<div class="tilt-inner flex flex-col h-full">' +
+              '<div class="relative w-full overflow-hidden reel-poster-fallback" style="aspect-ratio: 9 / 12;">' +
+                '<img src="' + thumbUrl + '" alt="' + reel.title + '" loading="lazy" class="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-500" data-reel-thumb="1" />' +
+                '<div class="absolute inset-0 bg-gradient-to-t from-obsidian via-obsidian/25 to-obsidian/30"></div>' +
+                '<div class="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">' +
+                  '<span class="px-2.5 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider bg-obsidian/80 text-pink-300 border border-pink-500/35 backdrop-blur-md">#' + String(reel.order).padStart(2, '0') + ' • ' + reel.badge + '</span>' +
+                  '<span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-obsidian/75 text-slate-300 border border-indigo-500/30">' + reel.size + '</span>' +
+                '</div>' +
+                '<div class="absolute inset-0 flex items-center justify-center">' +
+                  '<div class="reel-play-btn w-14 h-14 rounded-full btn-gradient flex items-center justify-center shadow-2xl border border-white/30">' +
+                    '<svg class="w-6 h-6 text-white ml-0.5" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="absolute bottom-3 left-3 right-3">' +
+                  '<span class="text-[10px] font-mono uppercase tracking-widest" style="color:' + reel.accent + '">' + reel.client + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="p-4 space-y-1.5 flex-1 flex flex-col justify-between bg-obsidian/55">' +
+                '<div>' +
+                  '<h4 class="font-display font-bold text-sm sm:text-base text-white leading-snug line-clamp-2">' + reel.title + '</h4>' +
+                  '<p class="text-xs text-slate-300 mt-1 line-clamp-2 leading-relaxed">' + reel.desc + '</p>' +
+                '</div>' +
+                '<div class="pt-3 mt-2 border-t border-indigo-500/20 flex items-center justify-between text-[11px] font-mono">' +
+                  '<span class="text-pink-400">Watch Reel</span>' +
+                  '<span class="text-indigo-300">9:16 ↗</span>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+
+          const thumbImg = card.querySelector('img[data-reel-thumb]');
+          if (thumbImg) {
+            thumbImg.addEventListener('error', () => { thumbImg.style.display = 'none'; });
+          }
+          card.addEventListener('click', () => openVideoLightbox(idx));
+          grid.appendChild(card);
+        });
+
+        // Re-bind 3D tilt hover effect on newly rendered cards
+        grid.querySelectorAll('.tilt-card').forEach((card) => {
+          card.addEventListener('mousemove', (e) => {
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            const rotateX = ((y - centerY) / centerY) * -4.5;
+            const rotateY = ((x - centerX) / centerX) * 4.5;
+            card.style.setProperty('--mouse-x', x + 'px');
+            card.style.setProperty('--mouse-y', y + 'px');
+            card.style.transform = 'perspective(1200px) rotateX(' + rotateX.toFixed(2) + 'deg) rotateY(' + rotateY.toFixed(2) + 'deg) scale3d(1.01, 1.01, 1.01)';
+          });
+          card.addEventListener('mouseleave', () => {
+            card.style.transform = 'perspective(1200px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+          });
+        });
+      }
+
+      let reelFallbackTimer = null;
+
+      function openVideoLightbox(idx) {
+        if (!visibleReelList.length) return;
+        currentReelIdx = (idx + visibleReelList.length) % visibleReelList.length;
+        const reel = visibleReelList[currentReelIdx];
+        const modal = document.getElementById('video-lightbox');
+        const iframe = document.getElementById('video-lightbox-iframe');
+        const poster = document.getElementById('video-lightbox-poster');
+        const fallback = document.getElementById('video-lightbox-fallback');
+        const spinner = document.getElementById('video-lightbox-spinner');
+        const statusTitle = document.getElementById('video-lightbox-status-title');
+        const statusSub = document.getElementById('video-lightbox-status-sub');
+        const fallbackBtn = document.getElementById('video-lightbox-fallback-btn');
+        const title = document.getElementById('video-lightbox-title');
+        const desc = document.getElementById('video-lightbox-desc');
+        const badge = document.getElementById('video-lightbox-badge');
+        const indexEl = document.getElementById('video-lightbox-index');
+        const driveLink = document.getElementById('video-lightbox-drive-link');
+
+        if (!modal || !iframe) return;
+        if (reelFallbackTimer) {
+          clearTimeout(reelFallbackTimer);
+          reelFallbackTimer = null;
+        }
+
+        const viewUrl = 'https://drive.google.com/file/d/' + reel.id + '/view?usp=drivesdk';
+        title.textContent = '#' + String(reel.order).padStart(2, '0') + ' — ' + reel.title;
+        desc.textContent = reel.client + ' — ' + reel.desc;
+        badge.textContent = reel.badge;
+        indexEl.textContent = (currentReelIdx + 1) + ' / ' + visibleReelList.length;
+        driveLink.href = viewUrl;
+        if (fallbackBtn) fallbackBtn.href = viewUrl;
+
+        if (poster) {
+          poster.style.display = '';
+          poster.src = 'https://drive.google.com/thumbnail?id=' + reel.id + '&sz=w800';
+          poster.onerror = () => { poster.style.display = 'none'; };
+        }
+
+        if (fallback) fallback.classList.remove('hidden');
+        if (spinner) spinner.classList.remove('hidden');
+        if (statusTitle) statusTitle.textContent = 'Loading video preview...';
+        if (statusSub) statusSub.textContent = 'If the Drive file is Private or this viewer blocks embedded video, tap below to watch it in Google Drive.';
+
+        iframe.classList.add('opacity-0');
+        iframe.classList.remove('opacity-100');
+        iframe.onload = () => {
+          if (iframe.src && iframe.src !== 'about:blank') {
+            iframe.classList.remove('opacity-0');
+            iframe.classList.add('opacity-100');
+          }
+        };
+        iframe.src = 'https://drive.google.com/file/d/' + reel.id + '/preview';
+
+        // If browser/Drive blocks embedding or takes too long, stop spinner and surface clear CTA
+        reelFallbackTimer = setTimeout(() => {
+          if (spinner) spinner.classList.add('hidden');
+          if (statusTitle) statusTitle.textContent = 'Preview unavailable here?';
+          if (statusSub) statusSub.textContent = 'Google Drive videos need "Anyone with the link can view" sharing enabled, and some embedded viewers block Drive players. Open directly in Google Drive to watch.';
+        }, 3500);
+
+        modal.classList.remove('hidden');
+      }
+
+      function closeVideoLightbox() {
+        const modal = document.getElementById('video-lightbox');
+        const iframe = document.getElementById('video-lightbox-iframe');
+        if (reelFallbackTimer) {
+          clearTimeout(reelFallbackTimer);
+          reelFallbackTimer = null;
+        }
+        if (modal) modal.classList.add('hidden');
+        if (iframe) {
+          iframe.onload = null;
+          iframe.classList.add('opacity-0');
+          iframe.classList.remove('opacity-100');
+          iframe.src = 'about:blank';
+        }
+      }
+
+      function initVideoGallery() {
+        renderVideoGallery();
+
+        const filterBtns = document.querySelectorAll('.reel-filter-btn');
+        filterBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeReelFilter = btn.getAttribute('data-reel-filter') || 'all';
+            filterBtns.forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderVideoGallery();
+          });
+        });
+
+        const closeBtn = document.getElementById('close-video-lightbox-btn');
+        const prevBtn = document.getElementById('prev-reel-btn');
+        const nextBtn = document.getElementById('next-reel-btn');
+        const modal = document.getElementById('video-lightbox');
+
+        if (closeBtn) closeBtn.addEventListener('click', closeVideoLightbox);
+        if (prevBtn) prevBtn.addEventListener('click', () => openVideoLightbox(currentReelIdx - 1));
+        if (nextBtn) nextBtn.addEventListener('click', () => openVideoLightbox(currentReelIdx + 1));
+        if (modal) {
+          modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeVideoLightbox();
+          });
+        }
+        window.addEventListener('keydown', (e) => {
+          if (modal && !modal.classList.contains('hidden')) {
+            if (e.key === 'Escape') closeVideoLightbox();
+            if (e.key === 'ArrowLeft') openVideoLightbox(currentReelIdx - 1);
+            if (e.key === 'ArrowRight') openVideoLightbox(currentReelIdx + 1);
+          }
+        });
+      }
+
+      // ====================================================
+      // 8. CONTACT FORM & BRIEF DISPATCHER
+      // ====================================================
+      function initContactForm() {
+        const form = document.getElementById('narrative-contact-form');
+        const resultCard = document.getElementById('inquiry-result-card');
+        const summaryText = document.getElementById('inquiry-summary-text');
+        const waLink = document.getElementById('inquiry-wa-link');
+        const mailtoLink = document.getElementById('inquiry-mailto-link');
+        const copyBriefBtn = document.getElementById('copy-brief-btn');
+
+        if (!form) return;
+
+        form.addEventListener('submit', (e) => {
+          e.preventDefault();
+          const nameBrand = document.getElementById('field-name-brand').value.trim() || 'Prospective Brand Partner';
+          const email = document.getElementById('field-email').value.trim() || 'Not specified';
+          const phone = document.getElementById('field-phone').value.trim() || 'Not specified';
+          const handle = document.getElementById('field-handle').value.trim() || 'Not provided';
+          const service = document.getElementById('field-service').value;
+          const goals = document.getElementById('field-goals').value.trim() || 'Interested in scaling brand storytelling and social presence.';
+
+          const compiledBrief = [
+            'THE NARRATIVE 30 STUDIO — PROJECT INQUIRY',
+            '-----------------------------------------',
+            '1. Name & Brand: ' + nameBrand,
+            '2. Email & WhatsApp: ' + email + ' | ' + phone,
+            '3. Instagram / Website: ' + handle,
+            '4. Service Interest: ' + service,
+            '5. Project Goals: ' + goals
+          ].join('\n');
+
+          summaryText.textContent = compiledBrief;
+          resultCard.classList.remove('hidden');
+
+          const encodedWa = encodeURIComponent(compiledBrief);
+          waLink.href = 'https://wa.me/919594306576?text=' + encodedWa;
+
+          const encodedSubject = encodeURIComponent('New Brand Inquiry — ' + nameBrand);
+          mailtoLink.href = 'mailto:thenarrative30@gmail.com?subject=' + encodedSubject + '&body=' + encodedWa;
+
+          copyBriefBtn.onclick = () => copyText(compiledBrief, 'Project Inquiry Brief');
+          showToast('Project brief generated! Ready to send via WhatsApp or Email.');
+        });
+      }
+
+      // ====================================================
+      // 9. INITIALIZE ALL EVENT LISTENERS & OBSERVERS
+      // ====================================================
+      window.addEventListener('DOMContentLoaded', () => {
+        initThreeJS();
+        initTiltCards();
+        renderRoadmapStepper();
+        initClientFilters();
+        initVideoGallery();
+        initContactForm();
+
+        // Nav pill clicks
+        document.querySelectorAll('[data-nav]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            navigateToPage(btn.getAttribute('data-nav'));
+          });
+        });
+
+        // In-page CTA navigation buttons
+        document.querySelectorAll('[data-goto]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            navigateToPage(btn.getAttribute('data-goto'));
+          });
+        });
+
+        // Brand Logo returns Home
+        const logoBtn = document.getElementById('brand-logo-btn');
+        if (logoBtn) {
+          logoBtn.addEventListener('click', () => navigateToPage('home'));
+        }
+
+        // Copy buttons
+        document.querySelectorAll('.copy-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            copyText(btn.getAttribute('data-copy'), btn.getAttribute('data-label') || 'Text');
+          });
+        });
+
+        // Roadmap card clicks & Prev/Next
+        document.querySelectorAll('.roadmap-card').forEach((card) => {
+          card.addEventListener('click', () => {
+            selectStage(parseInt(card.getAttribute('data-stage-idx'), 10));
+          });
+        });
+        document.getElementById('prev-stage-btn').addEventListener('click', () => selectStage(state.activeStageIndex - 1));
+        document.getElementById('next-stage-btn').addEventListener('click', () => selectStage(state.activeStageIndex + 1));
+
+        // 3D Spin Speed Slider
+        const speedSlider = document.getElementById('spin-speed-slider');
+        const fovReadout = document.getElementById('fov-readout');
+        if (speedSlider && fovReadout) {
+          speedSlider.addEventListener('input', (e) => {
+            state.spinSpeed = parseFloat(e.target.value);
+            fovReadout.textContent = `Speed: ${state.spinSpeed.toFixed(1)}x`;
+          });
+        }
+
+        // Cycle 3D Studio Scene Focus (Cinema Camera + Reels Galaxy / Reels Only / Camera Focus)
+        const shapeBtn = document.getElementById('scene-shape-btn');
+        const shapeLabel = document.getElementById('scene-shape-label');
+        const shapeNames = ['3D: Cinema & Reels Galaxy', '3D: Social Reels Galaxy', '3D: Director Camera Rig'];
+        if (shapeBtn) {
+          shapeBtn.addEventListener('click', () => {
+            state.sculptureMode = (state.sculptureMode + 1) % 3;
+            applySculptureFocusMode(state.sculptureMode);
+            if (shapeLabel) shapeLabel.textContent = shapeNames[state.sculptureMode];
+            showToast('Switched 3D Studio Background to ' + shapeNames[state.sculptureMode]);
+          });
+        }
+
+        // Layout Mode Toggle (Continuous 3D Scroll vs Dedicated Page Mode)
+        const layoutBtn = document.getElementById('layout-mode-btn');
+        const layoutLabel = document.getElementById('layout-mode-label');
+        if (layoutBtn) {
+          layoutBtn.addEventListener('click', () => {
+            state.singlePageMode = !state.singlePageMode;
+            layoutLabel.textContent = state.singlePageMode ? 'Mode: Single Page' : 'Mode: 3D Scroll';
+            navigateToPage(state.activePage);
+            showToast(state.singlePageMode ? 'Switched to Dedicated Single-Page View' : 'Switched to Continuous 3D Scroll View');
+          });
+        }
+
+
+
+        // Mobile Menu Toggle
+        const mobileBtn = document.getElementById('mobile-menu-btn');
+        const mobileMenu = document.getElementById('mobile-menu');
+        if (mobileBtn && mobileMenu) {
+          mobileBtn.addEventListener('click', () => {
+            mobileMenu.classList.toggle('hidden');
+          });
+        }
+
+        // IntersectionObserver for 3D Scroll Reveals & Active Section Tracking
+        const revealObserver = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('visible');
+            }
+          });
+        }, { threshold: 0.12 });
+
+        document.querySelectorAll('.reveal-3d').forEach((el) => revealObserver.observe(el));
+
+        const sectionObserver = new IntersectionObserver((entries) => {
+          if (state.singlePageMode) return;
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              const pageId = entry.target.getAttribute('data-page');
+              if (pageId) setActiveNavPill(pageId);
+            }
+          });
+        }, { threshold: 0.25 });
+
+        document.querySelectorAll('.page-section').forEach((sec) => sectionObserver.observe(sec));
+      });
+    })();
+  </script>
+</body>
+</html>
